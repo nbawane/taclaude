@@ -13,7 +13,7 @@ import streamlit as st
 
 from ..pipeline import tester
 from ..strategies import Strategy
-from . import rsi_guides
+from . import replay, rsi_guides
 from .lw_chart import trade_markers
 
 LIBRARY = Path(lightweight_charts.__file__).parent / "js" / "lightweight-charts.js"
@@ -53,6 +53,9 @@ def chart_data(strategy: Strategy, frame: pd.DataFrame, params: dict, trades: pd
         view = tester.timeframe_view(frame, tf, params, include_forming=True)
         pane = _pane(tf.rule, tf.title, view, tf.overlays, tf.panel, 120 if tf.rule == "1M" else 36,
                      strategy.rsi_panel)
+        lines = list(tf.overlays) + list(tf.panel)
+        pane["steps"] = replay.forming_steps(frame, tf.rule, lambda b, tf=tf: tf.values(b, params),
+                                             [x.column for x in lines], bool(len(view) and view["forming"].iloc[-1]))
         if len(view) and view["forming"].iloc[-1]:      # fainter, and labelled in the legend
             up = view["close"].iloc[-1] >= view["open"].iloc[-1]
             faint = "rgba(38,166,154,0.45)" if up else "rgba(239,83,80,0.45)"
@@ -76,23 +79,35 @@ def chart_data(strategy: Strategy, frame: pd.DataFrame, params: dict, trades: pd
     return panes + [daily]
 
 
-def html(panes: list[dict], title: str = "", layout: str = "vertical") -> str:
+def html(panes: list[dict], title: str = "", layout: str = "vertical", grid: bool = False) -> str:
+    """grid: the panes belong to several instruments (each pane has a `group` and a `name`)."""
     if layout not in LAYOUTS:
         raise ValueError(f"layout must be one of {list(LAYOUTS)}")
-    payload = json.dumps({"layout": layout, "title": title, "panes": panes, "band": rsi_guides.BAND, "guides": rsi_guides.LINES},
-                         allow_nan=False).replace("</", "<\\/")
+    payload = json.dumps({"layout": layout, "title": title, "grid": grid, "panes": panes, "band": rsi_guides.BAND,
+                          "guides": rsi_guides.LINES}, allow_nan=False).replace("</", "<\\/")
     return (TEMPLATE.read_text().replace("/*LIBRARY*/", LIBRARY.read_text()).replace('"/*DATA*/"', payload))
 
 
 def height(panes: list[dict], layout: str = "vertical") -> int:
-    toolbar = 36                             # the full screen button
+    toolbar = 44                             # replay controls and the full screen button
     if layout == "horizontal":
         return toolbar + 720
     return toolbar + 490 * (len(panes) - 1) + 640   # each higher timeframe 480 + gap, then the daily chart
 
 
+HELP = Path(__file__).resolve().parents[3] / "docs" / "charts_and_replay.md"
+
+
+def help_panel() -> None:
+    """The user guide (docs/charts_and_replay.md), folded away under the charts' heading."""
+    if HELP.exists():
+        with st.expander("How to use these charts and the replay"):
+            st.markdown(HELP.read_text().split("\n", 1)[1])
+
+
 def show(strategy: Strategy, frame: pd.DataFrame, params: dict, trades: pd.DataFrame, open_trade=None,
          levels: bool = False, title: str = "") -> None:
+    help_panel()
     layout = st.radio("Chart layout", list(LAYOUTS), format_func=LAYOUTS.get, horizontal=True, key="mtf_layout")
     panes = chart_data(strategy, frame, params, trades, open_trade, levels)
     st.iframe(html(panes, title, layout), height=height(panes, layout))

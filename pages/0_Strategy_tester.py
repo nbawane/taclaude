@@ -205,6 +205,8 @@ else:
     open_trade = (held["entry_date"], held["entry_price"]) if held else None
     levels = own or cfg.stop != "none"
     if strategy.timeframes:
+        st.caption("Replay (above the charts) hides everything after a chosen day and steps forward one day at a "
+                   "time, with weeks and months rebuilt as they formed. Keys: arrows to step, space to play.")
         st.caption("One chart per timeframe. Hover on any chart to mark the same time on all of them. Month and week "
                    "include the unfinished candle (fainter), as TradingView does. The rules use completed candles only; "
                    "the daily header shows the values they used that day.")

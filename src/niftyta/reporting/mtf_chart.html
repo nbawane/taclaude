@@ -13,7 +13,14 @@ body.horizontal #top .col{flex:1;min-width:0;height:100%;margin:0}
 body.horizontal #bottom{flex:1;min-width:0;height:100%}
 body.horizontal .legend{height:68px}
 /* full screen: all charts share the height of the screen */
-#bar{height:36px;display:flex;justify-content:flex-end;align-items:center;gap:10px}
+#bar{min-height:36px;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
+#replay{display:flex;align-items:center;gap:6px;margin-right:auto;flex-wrap:wrap}
+#replay[hidden],#rpc[hidden]{display:none}
+#rpc{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#bar select,#bar input{font:inherit;padding:4px 6px;border:1px solid #c9cdd6;border-radius:6px;background:#fff}
+#bar button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+#rpDay{font-weight:600;min-width:150px}
+#rpNote{color:#b26a00}
 #bar button{font:inherit;padding:5px 12px;border:1px solid #c9cdd6;border-radius:6px;background:#fff;cursor:pointer}
 #bar button:hover{background:#f0f3fa}
 body.full{display:flex;flex-direction:column;height:100vh;overflow:hidden;box-sizing:border-box;padding:0 8px 8px}
@@ -24,16 +31,36 @@ body.full.vertical #top .col{flex:1;min-height:0;height:auto;margin:0}
 body.full.vertical #bottom{flex:1.5;min-height:0;height:auto}
 .price{flex:7;min-height:0}.sub{flex:3;min-height:0;border-top:1px solid #e0e3eb}
 body.full.vertical .sub{flex:6}                 /* short charts: give RSI enough room to read */
+/* several instruments: a grid. vertical = a column per instrument; horizontal = a row per instrument */
+body.grid #top,body.grid #bottom{display:none}
+body.grid #charts{display:grid;gap:10px;height:auto;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:430px}
+body.grid #charts>.col{min-width:0;min-height:0}
+body.grid .legend{height:51px}
+body.grid.full #charts{display:grid;gap:6px;grid-auto-rows:minmax(0,1fr)}
+body.grid.full .legend{height:34px}
 </style>
 <script>/*LIBRARY*/</script></head>
 <body>
-<div id="bar"><span id="note"></span><button id="full" type="button">&#x26F6; Full screen</button></div>
+<div id="bar"><div id="replay"><button id="rp" type="button" title="Hide the future and step through history">&#x23F5; Replay</button>
+<span id="rpc" hidden><span id="rpDay"></span>
+<button id="rpBack" type="button" title="One day back (left arrow)">&#x25C0; Day</button>
+<button id="rpPlay" type="button" title="Play or pause (space)">&#x25B6; Play</button>
+<button id="rpFwd" type="button" title="One day forward (right arrow)">Day &#x25B6;</button>
+<select id="rpSpeed" title="Days per second"><option value="1">1 day/s</option><option value="2">2 days/s</option>
+<option value="4" selected>4 days/s</option><option value="8">8 days/s</option><option value="16">16 days/s</option></select>
+<label>Jump to <input id="rpDate" type="date"></label>
+<button id="rpPick" type="button" title="Show all data, then click a candle to restart from there">Pick on chart</button>
+<button id="rpExit" type="button">&#x2715; Exit replay</button><span id="rpNote"></span></span></div>
+<span id="note"></span><button id="full" type="button">&#x26F6; Full screen</button></div>
 <div id="charts"><div id="top"></div><div id="bottom"></div></div>
 <script>
 const DATA = "/*DATA*/";
 const LC = LightweightCharts;
 const columns = [];
 document.body.classList.add(DATA.layout);
+if (DATA.grid) document.body.classList.add("grid");
+const byRank = {};           // charts of one timeframe scroll and zoom together
+let active = null;           // the chart being scrolled or dragged
 
 const button = document.getElementById("full");
 button.addEventListener("click", () => {
@@ -64,47 +91,75 @@ const line = (chart, color, extra) => chart.addLineSeries(Object.assign(
 const lookup = data => new Map(data.filter(p => p.value !== undefined).map(p => [p.time, p.value]));
 
 DATA.panes.forEach((p, i) => {
-  const isDaily = i === DATA.panes.length - 1;
+  const isDaily = !DATA.grid && i === DATA.panes.length - 1;
   const box = document.createElement("div");
   box.className = "col";
   if (isDaily) box.style.height = "100%";
   const hasSub = p.panel.length > 0;
   box.innerHTML = '<div class="legend"></div><div class="price"></div>' + (hasSub ? '<div class="sub"></div>' : "");
-  document.getElementById(isDaily ? "bottom" : "top").appendChild(box);
-  const col = {p: p, legend: box.querySelector(".legend"), charts: []};
+  if (DATA.grid) {
+    const across = DATA.layout === "vertical" ? p.group : 2 - p.rank;    // month, week, day
+    const down = DATA.layout === "vertical" ? 2 - p.rank : p.group;
+    box.style.gridColumn = across + 1; box.style.gridRow = down + 1;
+    document.getElementById("charts").appendChild(box);
+  } else document.getElementById(isDaily ? "bottom" : "top").appendChild(box);
+  const col = {p: p, legend: box.querySelector(".legend"), charts: [], forming: p.forming};
 
   const price = make(box.querySelector(".price"), !hasSub);
   const candles = price.addCandlestickSeries({upColor: "#26a69a", downColor: "#ef5350", borderVisible: false,
     wickUpColor: "#26a69a", wickDownColor: "#ef5350"});
   candles.setData(p.candles);
+  // every series with its full data; `aligned` = one entry per candle, in the same order
+  col.sets = [{s: candles, data: p.candles, aligned: true, kind: "candle"}];
   col.bars = new Map(p.candles.map(c => [c.time, c]));
   col.times = p.candles.map(c => c.time);
-  col.overlays = p.overlays.map(o => { line(price, o.color).setData(o.data); return {o: o, v: lookup(o.data)}; });
-  p.levels.forEach(l => line(price, l.color, {lineStyle: LC.LineStyle.Dashed}).setData(l.data));
+  const real = p.candles.filter(c => c.close !== undefined);   // blank rows only keep the dates aligned
+  col.first = real.length ? real[0].time : undefined;
+  col.last = real.length ? real[real.length - 1].time : undefined;
+  col.overlays = p.overlays.map((o, j) => {
+    const s = line(price, o.color); s.setData(o.data);
+    const x = {o: o, v: lookup(o.data)};
+    col.sets.push({s: s, data: o.data, aligned: true, kind: "line", j: j, legend: x});
+    return x;
+  });
+  p.levels.forEach(l => {
+    const s = line(price, l.color, {lineStyle: LC.LineStyle.Dashed}); s.setData(l.data);
+    col.sets.push({s: s, data: l.data, aligned: false});
+  });
+  col.candles = candles;
   if (p.markers.length) candles.setMarkers(p.markers);
   col.charts.push({chart: price, series: candles, value: t => col.bars.get(t) && col.bars.get(t).close});
+  const linked = byRank[p.rank] = byRank[p.rank] || [];
+  const link = (chart, el) => {
+    linked.push(chart);
+    ["pointerenter", "pointerdown", "wheel", "touchstart"].forEach(name =>
+      el.addEventListener(name, () => { active = chart; }, {passive: true}));
+    chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
+      if (!r || (active && active !== chart)) return;
+      linked.forEach(other => { if (other !== chart) other.timeScale().setVisibleLogicalRange(r); });
+    });
+  };
+  link(price, box.querySelector(".price"));
 
   col.panel = [];
   if (hasSub) {
     const sub = make(box.querySelector(".sub"), true);
     if (p.rsi) {
       const flat = level => p.candles.map(c => ({time: c.time, value: level}));
-      sub.addBaselineSeries(DATA.band.options).setData(flat(DATA.band.level));
-      DATA.guides.forEach(g => sub.addLineSeries(g.options).setData(flat(g.level)));
+      const guide = (s, level) => { s.setData(flat(level));
+        col.sets.push({s: s, data: flat(level), aligned: true, kind: "flat", level: level}); };
+      guide(sub.addBaselineSeries(DATA.band.options), DATA.band.level);
+      DATA.guides.forEach(g => guide(sub.addLineSeries(g.options), g.level));
     }
     p.panel.forEach((o, k) => {
       const s = line(sub, o.color);
       s.setData(o.data);
-      const v = lookup(o.data);
-      col.panel.push({o: o, v: v});
-      if (k === 0) col.charts.push({chart: sub, series: s, value: t => v.get(t)});
+      const x = {o: o, v: lookup(o.data)};
+      col.panel.push(x);
+      col.sets.push({s: s, data: o.data, aligned: true, kind: "line", j: p.overlays.length + k, legend: x});
+      if (k === 0) col.charts.push({chart: sub, series: s, value: t => x.v.get(t)});
     });
-    // the price chart and its pane scroll and zoom together
-    let busy = false;
-    [[price, sub], [sub, price]].forEach(([a, b]) => a.timeScale().subscribeVisibleLogicalRangeChange(r => {
-      if (busy || !r) return;
-      busy = true; b.timeScale().setVisibleLogicalRange(r); busy = false;
-    }));
+    link(sub, box.querySelector(".sub"));
   }
   col.used = p.used.map(u => ({label: u.label, v: lookup(u.data)}));
   columns.push(col);
@@ -116,8 +171,14 @@ function match(col, t, rank) {
   let lo = 0, hi = times.length;                   // first index with time >= t
   while (lo < hi) { const m = (lo + hi) >> 1; if (times[m] < t) lo = m + 1; else hi = m; }
   if (col.p.rank > rank) return times[lo];         // longer candle containing t (labelled by its period end)
-  if (times[lo] === t) return t;
-  return times[lo - 1];                            // last shorter candle inside the hovered period
+  if (col.p.rank === rank) return times[lo] === t ? t : undefined;
+  // last shorter candle inside the hovered week or month
+  const from = t - (rank === 2 ? 31 : 7) * 86400;
+  for (let i = times[lo] === t ? lo : lo - 1; i >= 0 && times[i] > from; i--) {
+    const b = col.bars.get(times[i]);
+    if (b && b.close !== undefined) return times[i];
+  }
+  return undefined;
 }
 
 const day = t => new Date(t * 1000).toLocaleDateString("en-GB",
@@ -125,10 +186,10 @@ const day = t => new Date(t * 1000).toLocaleDateString("en-GB",
 const span = (text, color) => '<span style="color:' + color + ';margin-right:10px">' + text + "</span>";
 
 function legend(col, t) {
-  let a = "<b>" + DATA.title + " " + col.p.title + "</b> &nbsp;";
+  let a = "<b>" + (col.p.name || DATA.title) + " " + col.p.title + "</b> &nbsp;";
   const bar = col.bars.get(t);
-  if (!bar) { col.legend.innerHTML = a + "no completed candle for this date"; return; }
-  const f = col.p.forming && col.p.forming.time === t ? col.p.forming : null;
+  if (!bar || bar.close === undefined) { col.legend.innerHTML = a + "no candle for this date"; return; }
+  const f = col.forming && col.forming.time === t ? col.forming : null;
   a += (f ? (col.p.rank === 2 ? "month" : "week") + " still forming, data to " + day(f.asof)
           : (col.p.rank === 2 ? "month to " : col.p.rank === 1 ? "week to " : "") + day(t)) + " &nbsp;O " + bar.open +
     " H " + bar.high + " L " + bar.low + " C " + bar.close;
@@ -140,7 +201,7 @@ function legend(col, t) {
 function rest() {
   columns.forEach(col => {
     col.charts.forEach(c => c.chart.clearCrosshairPosition());
-    legend(col, col.times[col.times.length - 1]);
+    legend(col, col.last);
   });
 }
 
@@ -167,7 +228,119 @@ columns.forEach(col => {
   const last = col.times[col.times.length - 1];
   if (last === undefined) return;
   const from = Math.max(col.times[0], last - col.p.months * 30.44 * 86400);
+  active = null;
   col.charts[0].chart.timeScale().setVisibleRange({from: from, to: last});
 });
 rest();
+
+// ---------- bar replay: hide everything after day T and step through history ----------
+const days = (columns.find(c => c.p.rank === 0) || columns[0]).times;    // every trading day on the page
+const R = {on: false, picking: false, i: days.length - 1, timer: null};
+const $ = id => document.getElementById(id);
+function lower(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < t) lo = m + 1; else hi = m; } return lo; }
+const iso = t => new Date(t * 1000).toISOString().slice(0, 10);
+$("rpDate").min = iso(days[0]); $("rpDate").max = iso(days[days.length - 1]);
+
+// the candle that is still forming on day T, for a weekly or monthly chart
+function formingAt(col, T, n) {
+  if (col.p.rank === 0 || n >= col.times.length) return null;
+  const L = col.times[n], st = col.p.steps;
+  if (!st) return {time: L, blank: true};
+  const k = lower(st.t, T + 1) - 1;                 // the instrument's last trading day up to T
+  if (k < 0 || st.label[k] !== L || st.c[k] === null) return {time: L, blank: true};
+  return {time: L, k: k, done: st.done[k], asof: st.t[k]};
+}
+function point(x, f, col) {
+  if (f.blank) return {time: f.time};
+  const st = col.p.steps, k = f.k;
+  if (x.kind === "flat") return {time: f.time, value: x.level};
+  if (x.kind === "line") { const v = st.v[x.j] && st.v[x.j][k]; return v === null || v === undefined ? {time: f.time} : {time: f.time, value: v}; }
+  const c = {time: f.time, open: st.o[k], high: st.h[k], low: st.l[k], close: st.c[k]};
+  if (!f.done) { const faint = c.close >= c.open ? "rgba(38,166,154,0.45)" : "rgba(239,83,80,0.45)"; c.color = faint; c.wickColor = faint; }
+  return c;
+}
+
+function show(T) {                      // T = undefined shows everything
+  active = null;
+  columns.forEach(col => {
+    let n, f = null;
+    if (T === undefined) n = col.times.length;
+    else if (col.p.rank === 0) n = lower(col.times, T + 1);
+    else { n = lower(col.times, T); f = formingAt(col, T, n); }
+    let shown = null;
+    col.sets.forEach(x => {
+      let d;
+      if (x.aligned) { d = x.data.slice(0, n); if (f) d.push(point(x, f, col)); }
+      else d = T === undefined ? x.data : x.data.filter(q => q.time <= T);
+      x.s.setData(d);
+      if (x.kind === "candle") shown = d;
+      if (x.legend) x.legend.v = lookup(d);
+    });
+    if (col.p.markers.length) col.candles.setMarkers(T === undefined ? col.p.markers : col.p.markers.filter(m => m.time <= T));
+    col.bars = new Map(shown.map(c => [c.time, c]));
+    const real = shown.filter(c => c.close !== undefined);
+    col.last = real.length ? real[real.length - 1].time : undefined;
+    col.forming = T === undefined ? col.p.forming : (f && !f.blank && !f.done ? {time: f.time, asof: f.asof} : null);
+    if (T !== undefined) col.charts.forEach(c => c.chart.timeScale().scrollToRealTime());
+  });
+  rest();
+}
+
+function stop() { clearInterval(R.timer); R.timer = null; $("rpPlay").innerHTML = "&#x25B6; Play"; $("rpPlay").classList.remove("on"); }
+function go(i) {
+  R.i = Math.max(0, Math.min(days.length - 1, i));
+  R.picking = false; $("rpPick").classList.remove("on");
+  show(days[R.i]);
+  $("rpDay").textContent = "Replay: " + day(days[R.i]);
+  $("rpDate").value = iso(days[R.i]);
+  $("rpNote").textContent = R.i === days.length - 1 ? "End of data" : "";
+  if (R.i === days.length - 1) stop();
+}
+function play() {
+  if (R.timer) { stop(); return; }
+  if (R.picking) { go(R.i); }
+  if (R.i >= days.length - 1) return;
+  $("rpPlay").innerHTML = "&#x23F8; Pause"; $("rpPlay").classList.add("on");
+  R.timer = setInterval(() => go(R.i + 1), 1000 / Number($("rpSpeed").value));
+}
+function pick() {                        // show all data; the next click on a candle restarts there
+  stop(); R.picking = true; $("rpPick").classList.add("on");
+  show(undefined);
+  $("rpDay").textContent = "Choose a start day";
+  $("rpNote").textContent = "Click a candle on any chart, pick a date, or press Play to start from " + day(days[R.i]) + ".";
+}
+function enter() {
+  R.on = true; $("rpc").hidden = false; $("rp").hidden = true;
+  go(Math.max(0, days.length - 1 - 250));       // start about a year back
+  pick();
+}
+function leave() {
+  stop(); R.on = false; R.picking = false; $("rpc").hidden = true; $("rp").hidden = false;
+  show(undefined);
+  columns.forEach(col => col.charts.forEach(c => c.chart.timeScale().scrollToRealTime()));
+}
+$("rp").addEventListener("click", enter);
+$("rpExit").addEventListener("click", leave);
+$("rpPick").addEventListener("click", pick);
+$("rpPlay").addEventListener("click", play);
+$("rpBack").addEventListener("click", () => { stop(); go(R.i - 1); });
+$("rpFwd").addEventListener("click", () => { stop(); go(R.i + 1); });
+$("rpSpeed").addEventListener("change", () => { if (R.timer) { stop(); play(); } });
+$("rpDate").addEventListener("change", e => {
+  if (!e.target.value) return;
+  stop(); go(lower(days, Date.parse(e.target.value) / 1000 + 1) - 1);
+});
+// picking: a daily candle starts on that day; a week or month starts just before that candle began
+columns.forEach(col => col.charts.forEach(c => c.chart.subscribeClick(param => {
+  if (!R.on || !R.picking || param.time === undefined) return;
+  let T = param.time;
+  if (col.p.rank > 0) { const n = lower(col.times, T); T = n > 0 ? col.times[n - 1] : days[0]; }
+  go(Math.max(0, lower(days, T + 1) - 1));
+})));
+document.addEventListener("keydown", e => {
+  if (!R.on || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight") { stop(); go(R.i + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { stop(); go(R.i - 1); e.preventDefault(); }
+  else if (e.key === " ") { play(); e.preventDefault(); }
+});
 </script></body></html>

@@ -63,14 +63,11 @@ quick, one, many = st.tabs(["This month and next", "One instrument", "Compare in
 with quick:
     today = pd.Timestamp.today()
     left, middle, right = st.columns([2, 1, 1])
-    universe = left.radio("Show", ["Indices, futures, commodities and currency", "Stocks"], horizontal=True)
+    STOCKS, MARKETS = "Indian stocks", "Indices, futures, commodities and currency"
+    chosen_sets = left.multiselect("Show", [STOCKS, MARKETS], default=[STOCKS, MARKETS])
     often = middle.slider("Same direction in at least (% of years)", 60, 90, 70, 5)
     min_years = right.slider("Years of history needed", 5, 10, 8)
-    members = info[(info.grp == "Stocks") == (universe == "Stocks")]
-    moves_all = all_moves()
-    moves_all = moves_all[moves_all.symbol.isin(members.symbol)]
-    up_rate = float((moves_all[moves_all.complete]["return_pct"] > 0).mean())
-    flagged = set(members[members.note.str.contains("UNRELIABLE")].symbol)
+    rows_shown = right.slider("Rows per list", 5, 50, 15, 5)
     st.warning("These are past tendencies, not forecasts. About 10 years per month is a very small sample, so many "
                "patterns appear by luck.")
 
@@ -79,39 +76,47 @@ with quick:
                                                zip(periods, ("this month", "next month"))]),
                                       periods, ("this", "next")):
         with col_tab:
-            outlook = month_outlook(moves_all, period.month, min_years)
-            if outlook.empty:
-                st.info("Not enough history.")
-                continue
-            now = moves_all[(moves_all.year == period.year) & (moves_all.month == period.month)]
-            extra = []
-            if len(now):
-                outlook = outlook.merge(now[["symbol", "return_pct"]].rename(columns={"return_pct": "so_far"}),
-                                        on="symbol", how="left")
-                extra = ["so_far"]
-                last = members.data_to.max()
-                st.caption(f"{period.strftime('%B')} is under way: 'so far' uses prices up to "
-                           f"{pd.Timestamp(last):%d %b %Y} (some instruments end earlier) and is not part of the history.")
-            outlook["symbol_shown"] = [f"{s} (unreliable data)" if s in flagged else s for s in outlook.symbol]
-            lists = movers(outlook, often)
-            by_luck = expected_by_chance(outlook, up_rate, often)
-            for key, heading, luck in (("rise", f"Usually rose in {period.strftime('%B')}", by_luck[0]),
-                                       ("fall", f"Usually fell in {period.strftime('%B')}", by_luck[1]),
-                                       ("swing", "Biggest swings (high to low)", None)):
-                st.subheader(heading)
-                frame = lists[key]
-                if luck is not None:
-                    st.caption(f"{len(frame)} of {len(outlook)} instruments qualify. Pure chance would produce about "
-                               f"{luck:.0f} (rough guide: instruments often move together).")
-                if frame.empty:
-                    st.write("None.")
+            for universe in chosen_sets:
+                st.header(universe)
+                members = info[(info.grp == "Stocks") == (universe == STOCKS)]
+                moves_all = all_moves()
+                moves_all = moves_all[moves_all.symbol.isin(members.symbol)]
+                up_rate = float((moves_all[moves_all.complete]["return_pct"] > 0).mean())
+                flagged = set(members[members.note.str.contains("UNRELIABLE")].symbol)
+                outlook = month_outlook(moves_all, period.month, min_years)
+                if outlook.empty:
+                    st.info("Not enough history.")
                     continue
-                shown = ["symbol_shown", "years_up", "years", "median_return", "avg_up_move", "avg_down_move",
-                         "typical_range", "best", "worst", *extra]
-                table = frame[shown].rename(columns={**COLUMNS, "symbol_shown": "Instrument"}).round(2)
-                st.dataframe(table.head(15), width="stretch", hide_index=True)
-                st.download_button(f"Download all {len(frame)} (CSV)", table.to_csv(index=False),
-                                   f"{period}_{key}.csv", key=f"{title}_{key}")
+                now = moves_all[(moves_all.year == period.year) & (moves_all.month == period.month)]
+                extra = []
+                if len(now):
+                    outlook = outlook.merge(now[["symbol", "return_pct"]].rename(columns={"return_pct": "so_far"}),
+                                            on="symbol", how="left")
+                    extra = ["so_far"]
+                    st.caption(f"{period.strftime('%B')} is under way: 'so far' uses prices up to "
+                               f"{pd.Timestamp(members.data_to.max()):%d %b %Y} (some may end earlier) and is not part "
+                               "of the history.")
+                outlook["symbol_shown"] = [f"{s} (unreliable data)" if s in flagged else s for s in outlook.symbol]
+                lists = movers(outlook, often)
+                by_luck = expected_by_chance(outlook, up_rate, often)
+                for key, heading, luck in (("rise", f"Usually rose in {period.strftime('%B')}", by_luck[0]),
+                                           ("fall", f"Usually fell in {period.strftime('%B')}", by_luck[1]),
+                                           ("swing", "Biggest swings (high to low)", None)):
+                    st.subheader(heading)
+                    frame = lists[key]
+                    if luck is not None:
+                        st.caption(f"{len(frame)} of {len(outlook)} qualify. Pure chance would produce about "
+                                   f"{luck:.0f} (rough guide: prices often move together).")
+                    if frame.empty:
+                        st.write("None.")
+                        continue
+                    shown = ["symbol_shown", "years_up", "years", "median_return", "avg_up_move", "avg_down_move",
+                             "typical_range", "best", "worst", *extra]
+                    table = frame[shown].rename(columns={**COLUMNS, "symbol_shown": "Instrument"}).round(2)
+                    st.dataframe(table.head(rows_shown), width="stretch", hide_index=True)
+                    st.download_button(f"Download all {len(frame)} (CSV)", table.to_csv(index=False),
+                                       f"{period}_{universe.split()[0].strip(',').lower()}_{key}.csv",
+                                       key=f"{title}_{universe}_{key}")
 
 with one:
     left, right = st.columns([1, 2])
@@ -170,8 +175,7 @@ with one:
                        f"{symbol.replace('/', '-').replace(':', '_')}_monthly.csv")
 
 with many:
-    chosen = st.multiselect("Groups", GROUPS[:-1], default=list(GROUPS[:-1]),
-                            help="Stocks are viewed one at a time in the first tab.")
+    chosen = st.multiselect("Groups", GROUPS, default=list(GROUPS))
     what = {"avg_return": "Average move %", "times_up": "How often up (%)", "avg_range": "Average range %"}
     pick = st.radio("Value", list(what), format_func=what.get, horizontal=True)
     names = info[info.grp.isin(chosen)]
@@ -184,6 +188,18 @@ with many:
             for sym in names[names.grp == g]["symbol"]:
                 rows[sym] = by_calendar_month(everything[everything.symbol == sym]).set_index("month_name")[pick]
         grid = pd.DataFrame(rows).T[list(MONTHS)]
+        if "Stocks" in chosen:      # hundreds of rows would be unreadable: keep the top stocks for one month
+            a, b = st.columns(2)
+            sort_month = a.selectbox("Rank stocks by month", MONTHS, index=pd.Timestamp.today().month - 1)
+            top = b.slider("Number of stocks", 10, 100, 30, 10)
+            stocks = set(names[names.grp == "Stocks"]["symbol"])
+            years = everything[everything.complete & (everything.month == MONTHS.index(sort_month) + 1)] \
+                .groupby("symbol").size()
+            eligible = [x for x in grid.index if x in stocks and years.get(x, 0) >= 8]
+            best = grid.loc[eligible].sort_values(sort_month, ascending=False).head(top)
+            grid = pd.concat([grid[~grid.index.isin(stocks)], best])
+            st.caption(f"Stocks shown: the {len(best)} highest in {sort_month} among those with 8 or more years. "
+                       "Picking the top of hundreds favours lucky ones.")
         if pick == "times_up":      # colour around 50%
             fig = heatmap(grid - 50, True, 90 + 30 * len(grid))
             fig.data[0].update(text=grid.round(0).to_numpy(), texttemplate="%{text:.0f}",
