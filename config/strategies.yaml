@@ -7,11 +7,46 @@ ema_cross:
   slow: ema_21
 sma_cross:
   period: 20              # buy when close crosses above the SMA, sell when it crosses below
+# PARKED (not used by the tester): the first Bollinger rules, docs/strategies/parked/bbands_v1.md.
+# Still used by the plain-English prompt page, the Pine generator and the older research scripts.
 bbands:
   entry: close_back_above_lower
   exit: close_back_below_upper
 
-# Bullish GFS (Grandfather-Father-Son) + RSI divergence. Source of truth: docs/strategies/gfs_spec.md
+# Bollinger Bands from the video course, books where they disagree. Spec: docs/strategies/bbands_spec.md.
+# Code: backtest/bbands_video.py (every setting and its meaning is in DEFAULTS there)
+bbands_video:
+  period: 20
+  std: 2.0
+  rsi_period: 14
+  squeeze_lookback: 125   # band width at its lowest of ~6 months = squeeze (Bollinger)
+  squeeze_recent: 20      # the breakout must come within 20 days of a squeeze
+  rsi_long: 60            # breakout candle needs RSI above 60 (video)
+  volume_ratio: 0.0       # 0 = off; 1.5 = breakout volume at least 1.5x its 50-day average (O'Neil)
+  cmf_filter: 0           # 1 = Chaikin Money Flow above 0 (Bollinger: confirm with a volume indicator)
+  exit_mode: band         # band = first close back inside the band (video); rsi = daily RSI below 60
+  w_tolerance: 0.04       # W: second low within 4% of the first (Bulkowski)
+  w_min_gap: 5
+  w_max_gap: 60
+  dual_near: 0.01         # dual band: weekly low within 1% of its 20-week average
+  dual_rising: 4          # ...which is higher than 4 weeks earlier
+  dual_dip_days: 3        # daily low at or below the lower band within the last 3 days
+  alert_valid_bars: 2
+
+# GFS as taught in the video lesson. Source of truth: docs/strategies/gfs_spec.md. Code: backtest/gfs_video.py
+gfs_video:
+  rsi_period: 14
+  htf_rsi_min: 60       # monthly and weekly RSI (last completed candle) must be above this
+  support: 40           # daily RSI must not close below this during the pullback
+  near_support: 45      # ...and must come down to this level or lower ("near 40")
+  reset_rsi: 60         # the pullback starts on the last day daily RSI closed at or above this
+  lookback: 60          # days to look back for that start
+  alert_valid_bars: 2   # the buy stop stays live for 2 days
+  min_rr: 3.0           # skip trades whose swing-high target is less than 3x the risk
+  trail_bars: 3         # after daily RSI closes at or above 60, trail the stop under the last N days' lows
+
+# PARKED (not used by the tester): the earlier GFS spec, docs/strategies/parked/gfs_spec_v1.md.
+# Still used by scripts/gfs.py, scripts/gfs_all.py and the Pine template.
 gfs:
   grandfather_tf: 1M        # 1D, 1W or 1M; last CLOSED bar only
   father_tf: 1W

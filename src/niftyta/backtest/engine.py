@@ -17,6 +17,7 @@ class Result:
     exposure: float           # fraction of bars with an open position
     open_at_end: bool
     open_positions: list = field(default_factory=list)   # filled by the portfolio engine
+    signals: list = field(default_factory=list)          # strategies that report what happened to each signal
 
 
 def run_backtest(df: pd.DataFrame, entries: np.ndarray, exits: np.ndarray,

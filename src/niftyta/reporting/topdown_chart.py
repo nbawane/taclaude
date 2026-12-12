@@ -30,7 +30,8 @@ def panes(names: list[str], instruments: list[dict[str, pd.DataFrame]], data_to:
     for group, (name, views, last) in enumerate(zip(names, instruments, data_to)):
         for rule, title in TIMEFRAMES:
             frame = views[rule]
-            line = {"label": "RSI", "color": "#2962ff", "data": mtf_chart._points(frame["rsi"])}
+            line = {"label": "RSI", "color": "#2962ff", "above": 60,
+                    "data": mtf_chart._points(frame["rsi"], 60, "#2962ff")}
             pane = {"group": group, "name": name, "rank": mtf_chart.RANK[rule], "title": title, "rsi": True,
                     "months": VISIBLE_MONTHS[rule], "candles": _candles(frame), "overlays": [], "panel": [line],
                     "markers": [], "levels": [], "used": []}

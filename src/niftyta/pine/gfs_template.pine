@@ -1,6 +1,6 @@
 //@version=6
-// Bullish GFS (Grandfather-Father-Son) + RSI divergence. Spec: docs/strategies/gfs_spec.md
-// Choices: docs/strategies/gfs_interpretation.md. Run on the Son timeframe (daily by default).
+// Bullish GFS (Grandfather-Father-Son) + RSI divergence. Spec: docs/strategies/parked/gfs_spec_v1.md (PARKED)
+// Choices: docs/strategies/parked/gfs_interpretation_v1.md. Run on the Son timeframe (daily by default).
 strategy("@title@", overlay=true, initial_capital=100000, currency=currency.INR,
      default_qty_type=strategy.percent_of_equity, default_qty_value=100, pyramiding=0,
      commission_type=strategy.commission.percent, commission_value=@commission@, process_orders_on_close=false)

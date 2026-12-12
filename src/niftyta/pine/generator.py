@@ -168,7 +168,7 @@ GFS_TEMPLATE = Path(__file__).with_name("gfs_template.pine")
 
 def generate_gfs(symbol: str, params: dict | None = None, costs: dict | None = None) -> str:
     """Pine v6 source for the GFS strategy. Defaults come from the `gfs` block of config/strategies.yaml.
-    Run it on the Son timeframe chart. Spec: docs/strategies/gfs_spec.md."""
+    Run it on the Son timeframe chart. Spec: docs/strategies/parked/gfs_spec_v1.md (parked)."""
     g = params or _load_strategy_config()["gfs"]
     c = costs or load_costs()
     vals = {

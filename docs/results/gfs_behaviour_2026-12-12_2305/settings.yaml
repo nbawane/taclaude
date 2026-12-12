@@ -1,0 +1,50 @@
+run: gfs_behaviour
+time: '2026-12-12T23:05:10'
+command: 'python scripts/gfs_behaviour.py --label first look: does GFS context make
+  RSI 40 hold?'
+code:
+  commit: 9fbee99
+  uncommitted_changes:
+  - onfig/strategies.yaml
+  - docs/charts_and_replay.md
+  - docs/resources.md
+  - docs/strategies/gfs_interpretation.md -> docs/strategies/parked/gfs_interpretation_v1.md
+  - docs/strategies/gfs_spec.md -> docs/strategies/parked/gfs_spec_v1.md
+  - docs/strategies/gfs.md -> docs/strategies/parked/gfs_v1.md
+  - pages/0_Strategy_tester.py
+  - scripts/gfs.py
+  - scripts/gfs_all.py
+  - src/niftyta/backtest/engine.py
+  - src/niftyta/backtest/gfs.py
+  - src/niftyta/pine/generator.py
+  - src/niftyta/pine/gfs_template.pine
+  - src/niftyta/pipeline/tester.py
+  - src/niftyta/reporting/mtf_chart.html
+  - src/niftyta/reporting/mtf_chart.py
+  - src/niftyta/reporting/topdown_chart.py
+  - src/niftyta/strategies/base.py
+  - src/niftyta/strategies/bbands.py
+  - src/niftyta/strategies/gfs.py
+  - docs/research/bbands_course_transcript_en.md
+  - docs/research/bbands_course_transcript_hi.md
+  - docs/research/bbands_open_questions_sources.md
+  - docs/research/bbands_related_transcripts_hi.md
+  - docs/research/gfs_lesson_transcript_en.md
+  - docs/research/gfs_lesson_transcript_hi.md
+  - docs/results/
+  - docs/strategies/bbands_spec.md
+  - docs/strategies/gfs_spec.md
+  - docs/strategies/parked/bbands_v1.md
+  - scripts/gfs_behaviour.py
+  - src/niftyta/backtest/bbands_video.py
+  - src/niftyta/backtest/gfs_behaviour.py
+  - src/niftyta/backtest/gfs_video.py
+  - src/niftyta/reporting/run_record.py
+  - tests/test_bbands_video.py
+  - tests/test_gfs_video.py
+rsi_period: 14
+htf: 60
+zone: 45
+support: 40
+max_days: 120
+data: yfinance_prices_daily (adjusted) + NSE:NIFTY1!

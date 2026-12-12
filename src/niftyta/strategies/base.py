@@ -32,6 +32,7 @@ class Line:
     column: str
     label: str
     color: str
+    good_above: float | None = None   # drawn green where the value is at or above this (e.g. RSI 60)
 
 
 @dataclass(frozen=True)
@@ -39,7 +40,8 @@ class Timeframe:
     """A higher-timeframe chart of its own: that timeframe's candles with its indicator in a pane below."""
     rule: str               # "1W" or "1M"
     title: str
-    column: str             # column of compute() holding the value the daily rules use (needed before trading)
+    column: str             # column of compute() holding the value the daily rules use (needed before trading);
+                            # "" when the rules do not use this timeframe (the chart is for context)
     values: Callable        # values(completed bars, params) -> frame with a column per line below
     overlays: tuple[Line, ...] = ()
     panel: tuple[Line, ...] = ()
@@ -63,6 +65,10 @@ class Strategy:
     execute: Callable | None = None
     timeframes: tuple[Timeframe, ...] = ()   # extra charts, longest first
     rsi_panel: bool = False                  # the pane below is RSI: draw the standard RSI guide lines
+    # annotate(prepared frame, params, engine Result) -> {"checks": [...], "markers": [...], "shade": Series,
+    # "signals": DataFrame}: what the daily chart shows about the rules (see reporting/mtf_chart.chart_data)
+    annotate: Callable | None = None
+    in_tester: bool = True                   # False: kept for other pages and scripts, hidden in the Strategy tester
 
     def defaults(self) -> dict:
         return {p.name: p.default for p in self.params}

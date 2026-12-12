@@ -20,6 +20,7 @@ def _higher(column: str, label: str, color: str):
 
 
 STRATEGY = Strategy(
+    in_tester=False,
     key="sma_mtf", name="Monthly + weekly + daily SMA", order=1,
     rules="Buy after the close has been above the daily SMA for N days in a row (checked on day N), if it is also "
           "above the SMA of the last completed weekly and monthly candles. Sell on a close below the daily SMA.",

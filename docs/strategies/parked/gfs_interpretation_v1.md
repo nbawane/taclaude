@@ -1,6 +1,8 @@
 # GFS: implementation choices where the spec is open
 
-Companion to `gfs_spec.md`. The spec is the truth. These are the choices the code makes where
+> **PARKED on 2026-12-12.** Replaced by the video rules in `docs/strategies/gfs_spec.md`. Kept for reference; the tester no longer uses it. The scripts `scripts/gfs.py`, `scripts/gfs_all.py` and the GFS Pine template still follow it.
+
+Companion to `gfs_spec_v1.md`. The spec is the truth. These are the choices the code makes where
 the spec leaves room. Change any of them only with the user's approval, and update this file.
 
 ## Timeframes and lookahead

@@ -21,6 +21,8 @@ body.horizontal .legend{height:68px}
 #bar button.on{background:#2962ff;border-color:#2962ff;color:#fff}
 #rpDay{font-weight:600;min-width:150px}
 #rpNote{color:#b26a00}
+.legend.checks{height:51px}
+.ok{color:#089981}.no{color:#9598a1}
 #bar button{font:inherit;padding:5px 12px;border:1px solid #c9cdd6;border-radius:6px;background:#fff;cursor:pointer}
 #bar button:hover{background:#f0f3fa}
 body.full{display:flex;flex-direction:column;height:100vh;overflow:hidden;box-sizing:border-box;padding:0 8px 8px}
@@ -38,6 +40,16 @@ body.grid #charts>.col{min-width:0;min-height:0}
 body.grid .legend{height:51px}
 body.grid.full #charts{display:grid;gap:6px;grid-auto-rows:minmax(0,1fr)}
 body.grid.full .legend{height:34px}
+/* learning mode: what happened on the replay day, and the days before */
+#learn{box-sizing:border-box;height:122px;margin:0 0 6px;padding:6px 10px;border:1px solid #e0e3eb;border-radius:6px;
+  background:#fafbfd;overflow:auto;line-height:18px}
+#learn[hidden]{display:none}
+#learn .today{font-weight:600}
+#learn .item{margin-left:6px}
+#learn .past{color:#6a6d78}
+#learn .pause{background:#fff4e0;border-radius:4px;padding:0 4px}
+#learn .buy{color:#089981}#learn .sell{color:#c62828}
+body.full #learn{height:96px;flex:none}
 </style>
 <script>/*LIBRARY*/</script></head>
 <body>
@@ -50,8 +62,10 @@ body.grid.full .legend{height:34px}
 <option value="4" selected>4 days/s</option><option value="8">8 days/s</option><option value="16">16 days/s</option></select>
 <label>Jump to <input id="rpDate" type="date"></label>
 <button id="rpPick" type="button" title="Show all data, then click a candle to restart from there">Pick on chart</button>
+<label id="rpPauseBox" title="Stop playing on every setup, so you decide before seeing what happens"><input id="rpPause" type="checkbox" checked> Pause at setups</label>
 <button id="rpExit" type="button">&#x2715; Exit replay</button><span id="rpNote"></span></span></div>
 <span id="note"></span><button id="full" type="button">&#x26F6; Full screen</button></div>
+<div id="learn" hidden></div>
 <div id="charts"><div id="top"></div><div id="bottom"></div></div>
 <script>
 const DATA = "/*DATA*/";
@@ -106,11 +120,21 @@ DATA.panes.forEach((p, i) => {
   const col = {p: p, legend: box.querySelector(".legend"), charts: [], forming: p.forming};
 
   const price = make(box.querySelector(".price"), !hasSub);
+  let shade = null;            // background tint per day, drawn first so it sits behind the candles
+  if (p.shade) {
+    shade = price.addHistogramSeries({priceScaleId: "shade", priceLineVisible: false, lastValueVisible: false,
+                                      base: 0});
+    price.priceScale("shade").applyOptions({visible: false, scaleMargins: {top: 0, bottom: 0}});
+    shade.setData(p.shade);
+  }
   const candles = price.addCandlestickSeries({upColor: "#26a69a", downColor: "#ef5350", borderVisible: false,
     wickUpColor: "#26a69a", wickDownColor: "#ef5350"});
   candles.setData(p.candles);
   // every series with its full data; `aligned` = one entry per candle, in the same order
   col.sets = [{s: candles, data: p.candles, aligned: true, kind: "candle"}];
+  if (shade) col.sets.push({s: shade, data: p.shade, aligned: true, kind: "shade"});
+  col.checks = (p.checks || []).map(c => new Map(c.data.map(d => [d.time, d])));
+  if (col.checks.length) box.querySelector(".legend").classList.add("checks");
   col.bars = new Map(p.candles.map(c => [c.time, c]));
   col.times = p.candles.map(c => c.time);
   const real = p.candles.filter(c => c.close !== undefined);   // blank rows only keep the dates aligned
@@ -193,9 +217,20 @@ function legend(col, t) {
   a += (f ? (col.p.rank === 2 ? "month" : "week") + " still forming, data to " + day(f.asof)
           : (col.p.rank === 2 ? "month to " : col.p.rank === 1 ? "week to " : "") + day(t)) + " &nbsp;O " + bar.open +
     " H " + bar.high + " L " + bar.low + " C " + bar.close;
-  let b = col.overlays.concat(col.panel).map(x => span(x.o.label + " " + (x.v.has(t) ? x.v.get(t) : "-"), x.o.color));
+  const tint = (x, v) => (x.o.above !== null && x.o.above !== undefined && v >= x.o.above) ? "#089981" : x.o.color;
+  let b = col.overlays.concat(col.panel).map(x => span(x.o.label + " " + (x.v.has(t) ? x.v.get(t) : "-"),
+                                                       x.v.has(t) ? tint(x, x.v.get(t)) : x.o.color));
   b = b.concat(col.used.map(x => span(x.label + " " + (x.v.has(t) ? x.v.get(t) : "-"), "#555")));
-  col.legend.innerHTML = a + "<br>" + b.join("");
+  let c = "";
+  if (col.checks.length) {
+    c = "<br>" + col.checks.map(m => {
+      const d = m.get(t);
+      if (!d) return "";
+      const cls = d.ok === true ? "ok" : "no", mark = d.ok === true ? "\u2713 " : d.ok === false ? "\u2717 " : "";
+      return '<span class="' + cls + '" style="margin-right:12px">' + mark + d.text + "</span>";
+    }).join("");
+  }
+  col.legend.innerHTML = a + "<br>" + b.join("") + c;
 }
 
 function rest() {
@@ -254,12 +289,26 @@ function point(x, f, col) {
   if (f.blank) return {time: f.time};
   const st = col.p.steps, k = f.k;
   if (x.kind === "flat") return {time: f.time, value: x.level};
-  if (x.kind === "line") { const v = st.v[x.j] && st.v[x.j][k]; return v === null || v === undefined ? {time: f.time} : {time: f.time, value: v}; }
+  if (x.kind === "line") {
+    const v = st.v[x.j] && st.v[x.j][k];
+    if (v === null || v === undefined) return {time: f.time};
+    const q = {time: f.time, value: v}, above = x.legend && x.legend.o.above;
+    if (above !== null && above !== undefined) q.color = v >= above ? "#089981" : x.legend.o.color;
+    return q;
+  }
   const c = {time: f.time, open: st.o[k], high: st.h[k], low: st.l[k], close: st.c[k]};
   if (!f.done) { const faint = c.close >= c.open ? "rgba(38,166,154,0.45)" : "rgba(239,83,80,0.45)"; c.color = faint; c.wickColor = faint; }
   return c;
 }
 
+// show the last `count` bars at the right edge, keeping the zoom. Not scrollToRealTime: it animates, and the
+// price and RSI charts of one column, which follow each other, then fight over the range.
+function toEnd(col, count) {
+  const r = col.charts[0].chart.timeScale().getVisibleLogicalRange();
+  const w = r ? Math.max(20, r.to - r.from) : 120, end = count - 1 + 3;
+  active = null;
+  col.charts.forEach(c => c.chart.timeScale().setVisibleLogicalRange({from: end - w, to: end}));
+}
 function show(T) {                      // T = undefined shows everything
   active = null;
   columns.forEach(col => {
@@ -276,15 +325,41 @@ function show(T) {                      // T = undefined shows everything
       if (x.kind === "candle") shown = d;
       if (x.legend) x.legend.v = lookup(d);
     });
-    if (col.p.markers.length) col.candles.setMarkers(T === undefined ? col.p.markers : col.p.markers.filter(m => m.time <= T));
+    if (col.p.markers.length) col.candles.setMarkers(T === undefined ? col.p.markers : col.p.markers.filter(m => (m.reveal || m.time) <= T));
     col.bars = new Map(shown.map(c => [c.time, c]));
     const real = shown.filter(c => c.close !== undefined);
     col.last = real.length ? real[real.length - 1].time : undefined;
     col.forming = T === undefined ? col.p.forming : (f && !f.blank && !f.done ? {time: f.time, asof: f.asof} : null);
-    if (T !== undefined) col.charts.forEach(c => c.chart.timeScale().scrollToRealTime());
+    if (T !== undefined) toEnd(col, n + (f ? 1 : 0));
   });
   rest();
 }
+
+// ---------- learning mode: a commentary of each replay day ----------
+const NOTES = (columns.find(c => c.p.rank === 0) || {p: {}}).p.notes || [];
+const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+if (NOTES.length) $("learn").hidden = false; else $("rpPauseBox").hidden = true;
+function intro() {
+  $("learn").innerHTML = "<b>Learning mode.</b> Press <b>Replay</b>, pick a day, then step forward with Day &#x25B6; " +
+    "or Play. This box explains each day: patterns as they appear, signals, orders, buys and sells with the reason. " +
+    "With <b>Pause at setups</b> ticked, Play stops on every setup: decide buy, wait or skip, write it down, then " +
+    "step on to see what happened.";
+}
+function narrate(T) {
+  if (!NOTES.length) return false;
+  const k = lower(NOTES.map(n => n.reveal), T + 1);       // notes known by the close of day T
+  const today = NOTES.slice(0, k).filter(n => n.reveal === T);
+  const past = NOTES.slice(Math.max(0, k - today.length - 8), k - today.length).reverse();
+  const line = (n, cls) => '<div class="item ' + cls + (n.kind ? " " + n.kind : "") + '">' +
+    (n.time !== n.reveal ? "(" + day(n.time) + ") " : "") + esc(n.text) + "</div>";
+  const head = '<div class="today">' + day(T) + ": " + (today.length ? "" : "nothing new") + "</div>";
+  const stopHere = today.some(n => n.pause);
+  $("learn").innerHTML = head + today.map(n => line(n, stopHere && n.pause ? "pause" : "")).join("") +
+    (past.length ? '<div class="past">Earlier:</div>' + past.map(n => '<div class="item past">' + day(n.reveal) +
+      ": " + (n.time !== n.reveal ? "(" + day(n.time) + ") " : "") + esc(n.text) + "</div>").join("") : "");
+  return stopHere;
+}
+if (NOTES.length) intro();
 
 function stop() { clearInterval(R.timer); R.timer = null; $("rpPlay").innerHTML = "&#x25B6; Play"; $("rpPlay").classList.remove("on"); }
 function go(i) {
@@ -295,6 +370,9 @@ function go(i) {
   $("rpDate").value = iso(days[R.i]);
   $("rpNote").textContent = R.i === days.length - 1 ? "End of data" : "";
   if (R.i === days.length - 1) stop();
+  if (narrate(days[R.i]) && R.timer && $("rpPause").checked) {
+    stop(); $("rpNote").textContent = "Setup today: decide buy, wait or skip, then step forward to see what happened.";
+  }
 }
 function play() {
   if (R.timer) { stop(); return; }
@@ -316,8 +394,9 @@ function enter() {
 }
 function leave() {
   stop(); R.on = false; R.picking = false; $("rpc").hidden = true; $("rp").hidden = false;
+  if (NOTES.length) intro();
   show(undefined);
-  columns.forEach(col => col.charts.forEach(c => c.chart.timeScale().scrollToRealTime()));
+  columns.forEach(col => toEnd(col, col.times.length));
 }
 $("rp").addEventListener("click", enter);
 $("rpExit").addEventListener("click", leave);
@@ -337,6 +416,19 @@ columns.forEach(col => col.charts.forEach(c => c.chart.subscribeClick(param => {
   if (col.p.rank > 0) { const n = lower(col.times, T); T = n > 0 ? col.times[n - 1] : days[0]; }
   go(Math.max(0, lower(days, T + 1) - 1));
 })));
+// opened on a chosen day: centre every chart on it, or start the replay just before it
+if (DATA.focus) {
+  const T = DATA.focus.time;
+  if (DATA.focus.replay) { enter(); go(Math.max(0, lower(days, T + 1) - (DATA.focus.on ? 1 : 2))); }
+  else {
+    active = null;
+    columns.forEach(col => {
+      const span = {0: [100, 60], 1: [420, 200], 2: [1800, 600]}[col.p.rank];
+      col.charts.forEach(c => c.chart.timeScale().setVisibleRange({from: T - span[0] * 86400, to: T + span[1] * 86400}));
+    });
+    rest();
+  }
+}
 document.addEventListener("keydown", e => {
   if (!R.on || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
   if (e.key === "ArrowRight") { stop(); go(R.i + 1); e.preventDefault(); }

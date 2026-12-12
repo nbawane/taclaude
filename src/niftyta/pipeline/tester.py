@@ -22,7 +22,7 @@ def prepare(strategy: Strategy, raw: pd.DataFrame, params: dict, swing_bars: int
     s = strategy.compute(bars, params)
     out = bars[["open", "high", "low", "close", "volume"]].join(s.drop(columns=["entry", "exit", "exit_weekly"],
                                                                        errors="ignore"))
-    lines = [x.column for x in strategy.overlays + strategy.panel + strategy.timeframes]
+    lines = [x.column for x in strategy.overlays + strategy.panel + strategy.timeframes if x.column]
     ready = out[lines].notna().all(axis=1) if lines else pd.Series(True, index=out.index)
     out["ready"] = ready
     out["entry"] = pd.Series(s["entry"], index=bars.index).astype(bool) & ready
@@ -63,6 +63,8 @@ def run(frames: dict[str, pd.DataFrame], cfg: PortfolioConfig, start=None, end=N
     res = strategy.execute(frame.loc[start:end], params, cfg.initial_cash)
     if len(res.trades):
         res.trades.insert(0, "symbol", symbol)
+    for held in res.open_positions:
+        held.setdefault("symbol", symbol)
     return res, summarize(res, cfg.initial_cash)
 
 

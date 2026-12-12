@@ -1,0 +1,57 @@
+# GFS (Grandfather, Father, Son): SPECIFICATION
+
+**This file is the source of truth for the GFS strategy** (from 2026-12-12). The rules come from the video lesson
+https://www.youtube.com/watch?v=-2uZSqKKrFQ (transcript: `docs/research/gfs_lesson_transcript_en.md`). If the code,
+the config or a report disagrees with this file, the code is wrong. Do not change the rules without the user's
+approval.
+
+The earlier spec (35 to 45 pullback zone, RSI divergence mode, 2.5R target or scale-out exits) is **parked** in
+`parked/gfs_spec_v1.md`.
+
+## Rules from the video
+
+| # | Rule | Video |
+| --- | --- | --- |
+| 1 | Grandfather = monthly, Father = weekly, Son = daily. The same rules work one step lower (weekly, daily, hourly). | 0:29 |
+| 2 | RSI 14. Monthly RSI above 60 and weekly RSI above 60 ("higher time frame rules"). | 0:59, 3:18 |
+| 3 | Daily RSI pulls back to 40 and **holds**: it takes support at 40 and turns. | 3:32 |
+| 4 | Do **not** buy when daily RSI has gone below 40, or while it is crossing 40. | 11:57 |
+| 5 | The signal (trigger) candle is the **first green candle** at the turn from 40. | 4:30 |
+| 6 | Entry above the signal candle's high. Stoploss below the signal candle's low. | 4:47 |
+| 7 | Target: the first resistance, daily RSI back to 60, which is the recent swing high. | 4:57, 6:07 |
+| 8 | Reward to risk must be at least **1:3**. Below 1:3, skip the trade. | 11:25 |
+| 9 | If it goes past 60, trail the stoploss under the last **3 to 5 candles**. | 5:25, 9:14 |
+| 10 | Size every trade from the risk: know shares, entry, stop, risk in rupees and target before entering. | 11:04 |
+
+## How the code makes these exact
+
+The video leaves some points open. These are the choices in `src/niftyta/backtest/gfs_video.py`. Every number is in
+`config/strategies.yaml` under `gfs_video` and can be changed in the tester's sidebar.
+
+| Point | Choice | Why |
+| --- | --- | --- |
+| Which monthly and weekly candle | The last **completed** candle before the day | No look-ahead. The video reads live charts, where the current month is still forming; that version is not tested. |
+| Where the pullback starts | The last day daily RSI closed at or above 60, within the last 60 days | Rule 3 describes a fall from the strong zone back to 40 |
+| "Holds at 40" | From that day to the signal, daily RSI never closes below 40, and its lowest close is 45 or less | Rules 3 and 4. "Near 40" needs a number; 45 is the setting. |
+| First green candle | Close above open, daily RSI higher than the day before, and no earlier such candle since the pullback's RSI low | Rule 5. One signal per pullback. |
+| Entry order | Buy stop at the signal candle's high, live for the next 2 days, cancelled if the signal candle's low breaks first. If the day opens above the stop, the fill is at the open. | Rule 6. The video gives no expiry; 2 days is carried over from the parked spec. |
+| Target price | The highest high from the start of the pullback to the signal candle (the swing high) | Rule 7 |
+| 1:3 check | (target − signal high) ÷ (signal high − signal low) ≥ 3, checked at the signal candle | Rule 8. A gap above the stop can make the real ratio lower. |
+| When trailing starts | At the close of the first day daily RSI closes at or above 60. From the next day the target is dropped. | Rule 9. If price reaches the target before RSI closes at 60, the trade exits at the target. |
+| Trailing stop | Lowest low of the last 3 days (setting: 3, 4 or 5), only ever raised | Rule 9 |
+| Same day stop and target | Stop first | Conservative |
+| Sizing in the tester | One position at a time, all capital, whole shares, with costs and slippage | Rule 10 needs a risk-per-trade setting; not added yet |
+
+## First results (2026-12-12, defaults, whole history, costs included)
+
+| Test | Result |
+| --- | --- |
+| NSE:NIFTY1! | 13 signals in 10 years, 3 passed 1:3, 2 trades (one stop, one target) |
+| Nifty 500 stocks, each on its own | 299 trades, 28% winners, profit factor 1.16, average +0.04R, median −1.06R |
+
+These are a first look, not a verdict: one setting, today's Nifty 500 list (survivorship bias), Yahoo prices.
+
+## Precautions
+
+Situations where the rules can mislead, with what to do and how to replay them: [`gfs_scenarios.md`](gfs_scenarios.md)
+(P1: weekly RSI hugging 60).

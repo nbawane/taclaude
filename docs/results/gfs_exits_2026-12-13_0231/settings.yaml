@@ -1,0 +1,65 @@
+run: gfs_exits
+time: '2026-12-13T02:31:14'
+command: python scripts/gfs_exits.py --label advanced GFS = daily RSI dip held 57-63;
+  exits compared
+code:
+  commit: 9fbee99
+  uncommitted_changes:
+  - onfig/strategies.yaml
+  - docs/charts_and_replay.md
+  - docs/resources.md
+  - docs/strategies/gfs_interpretation.md -> docs/strategies/parked/gfs_interpretation_v1.md
+  - docs/strategies/gfs_spec.md -> docs/strategies/parked/gfs_spec_v1.md
+  - docs/strategies/gfs.md -> docs/strategies/parked/gfs_v1.md
+  - pages/0_Strategy_tester.py
+  - scripts/gfs.py
+  - scripts/gfs_all.py
+  - src/niftyta/backtest/engine.py
+  - src/niftyta/backtest/gfs.py
+  - src/niftyta/pine/generator.py
+  - src/niftyta/pine/gfs_template.pine
+  - src/niftyta/pipeline/tester.py
+  - src/niftyta/reporting/mtf_chart.html
+  - src/niftyta/reporting/mtf_chart.py
+  - src/niftyta/reporting/topdown_chart.py
+  - src/niftyta/strategies/base.py
+  - src/niftyta/strategies/bbands.py
+  - src/niftyta/strategies/ema_cross.py
+  - src/niftyta/strategies/gfs.py
+  - src/niftyta/strategies/rsi.py
+  - src/niftyta/strategies/sma_mtf.py
+  - docs/journal/
+  - docs/research/bbands_course_transcript_en.md
+  - docs/research/bbands_course_transcript_hi.md
+  - docs/research/bbands_open_questions_sources.md
+  - docs/research/bbands_related_transcripts_hi.md
+  - docs/research/gfs_lesson_transcript_en.md
+  - docs/research/gfs_lesson_transcript_hi.md
+  - docs/research/gfs_malkan_rsi_strategies_hi.md
+  - docs/research/gfs_related_videos.md
+  - docs/results/
+  - docs/strategies/bbands_spec.md
+  - docs/strategies/gfs_scenarios.md
+  - docs/strategies/gfs_spec.md
+  - docs/strategies/parked/bbands_v1.md
+  - scripts/gfs_behaviour.py
+  - scripts/gfs_exits.py
+  - scripts/journal.py
+  - src/niftyta/backtest/bbands_video.py
+  - src/niftyta/backtest/gfs_advanced.py
+  - src/niftyta/backtest/gfs_behaviour.py
+  - src/niftyta/backtest/gfs_video.py
+  - src/niftyta/reporting/run_record.py
+  - tests/test_bbands_video.py
+  - tests/test_gfs_video.py
+top: 63.0
+low: 57.0
+htf: 60.0
+exits:
+  trail_3: stop under the lowest low of the last 3 candles (video)
+  trail_5: stop under the lowest low of the last 5 candles (video)
+  rsi_55: daily RSI closes below 55
+  rsi_40: daily RSI closes below 40
+  weekly_60: weekly RSI (last completed) below 60
+  target_2R: fixed target at 2x the risk
+data: yfinance_prices_daily (adjusted), index_daily, nse_futures_daily

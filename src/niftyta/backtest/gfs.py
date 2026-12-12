@@ -1,4 +1,7 @@
-"""Bullish GFS (Grandfather-Father-Son) + RSI divergence. Spec (source of truth): docs/strategies/gfs_spec.md. Choices: docs/strategies/gfs_interpretation.md.
+"""PARKED: the earlier GFS spec (docs/strategies/parked/gfs_spec_v1.md, choices in gfs_interpretation_v1.md).
+The tester uses backtest/gfs_video.py. The helpers below (closed_bars, rsi_series, last_closed_value) are shared.
+
+Bullish GFS (Grandfather-Father-Son) + RSI divergence.
 
 Lookahead rules
 - Higher-timeframe RSI for a Son bar dated d = RSI of the last higher-timeframe bar whose

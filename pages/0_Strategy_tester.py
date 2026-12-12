@@ -92,7 +92,7 @@ def percent(df: pd.DataFrame):
 
 
 # ---------- sidebar ----------
-strategies = all_strategies()
+strategies = {k: s for k, s in all_strategies().items() if s.in_tester}
 side = st.sidebar
 key = side.selectbox("Strategy", list(strategies), format_func=lambda k: strategies[k].name)
 strategy = strategies[key]
@@ -204,13 +204,31 @@ else:
                "lines = stop and target at entry; trailing moves are not drawn.")
     open_trade = (held["entry_date"], held["entry_price"]) if held else None
     levels = own or cfg.stop != "none"
+    notes = strategy.annotate(frames[symbol].loc[:end], params, result) if strategy.annotate else None
+    focus = None
+    if notes is not None and len(notes["signals"]):
+        st.caption(notes.get("legend") or
+                   "Background: light green = monthly and weekly RSI above 60; darker green = also a daily "
+                   "pullback holding 40. Blue dot = the pullback's RSI low. Square above a candle = a signal "
+                   "(green = traded, grey = skipped, with the reason in the table below). RSI lines turn green "
+                   "above 60. Hover on a day for the checklist under the daily chart's header.")
+        sig = notes["signals"]
+        labels = ["(latest data)"] + [f"{r.date:%d %b %Y}: " + (f"{r.setup}, " if hasattr(r, "setup") else "")
+                                      + r.status + (f", {r.R:+.2f}R" if pd.notna(r.R) else "")
+                                      for r in sig.itertuples()]
+        a, b = st.columns([3, 2])
+        pick = a.selectbox("Show a signal on the charts", range(len(labels)), format_func=labels.__getitem__,
+                           key=f"focus_{key}_{symbol}")
+        replay_from = b.checkbox("Start a replay the day before it", key=f"focus_replay_{key}_{symbol}")
+        if pick:
+            focus = {"date": sig["date"].iloc[pick - 1], "replay": replay_from}
     if strategy.timeframes:
         st.caption("Replay (above the charts) hides everything after a chosen day and steps forward one day at a "
                    "time, with weeks and months rebuilt as they formed. Keys: arrows to step, space to play.")
         st.caption("One chart per timeframe. Hover on any chart to mark the same time on all of them. Month and week "
                    "include the unfinished candle (fainter), as TradingView does. The rules use completed candles only; "
                    "the daily header shows the values they used that day.")
-        mtf_chart.show(strategy, frames[symbol].loc[:end], params, t, open_trade, levels, symbol)
+        mtf_chart.show(strategy, frames[symbol].loc[:end], params, t, open_trade, levels, symbol, notes, focus)
     else:
         price_chart(f, f, t, open_trade, title=symbol, visible_years=2, levels=levels, height=720,
                     overlays=[(x.column, x.label, x.color) for x in strategy.overlays],
@@ -241,6 +259,18 @@ else:
     shown = shown.replace([float("inf"), float("-inf")], float("nan"))
     st.dataframe(percent(shown), width="stretch", hide_index=True)
     st.download_button("Download trades (CSV)", shown.to_csv(index=False), f"{key}_trades.csv")
+if one and strategy.annotate and symbol is not None:
+    sig = strategy.annotate(frames[symbol].loc[:end], params, result)["signals"]
+    st.subheader("Signals")
+    if sig.empty:
+        st.info("No signal in this range.")
+    else:
+        sig = sig[pd.to_datetime(sig["date"]) >= start]
+        st.write(f"{len(sig)} signals: " + ", ".join(f"{n} {k}" for k, n in
+                                                    sig["status"].str.split(":").str[0].value_counts().items()) + ".")
+        st.dataframe(sig.style.format({"return": "{:+.1%}", "R": "{:+.2f}"}, na_rep="-"), width="stretch",
+                     hide_index=True)
+        st.download_button("Download signals (CSV)", sig.to_csv(index=False), f"{key}_{symbol}_signals.csv")
 if result.open_positions:
     st.write("Still open at the end (counted in the account value):")
     st.dataframe(pd.DataFrame(result.open_positions).replace([float("-inf")], float("nan")), width="stretch",

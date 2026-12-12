@@ -1,0 +1,203 @@
+"""GFS (Grandfather, Father, Son) as taught in the video lesson. Spec (source of truth):
+docs/strategies/gfs_spec.md. The earlier spec is parked in docs/strategies/parked/ and backtest/gfs.py.
+
+Long only. Monthly and weekly RSI above 60; daily RSI falls back to 40 and holds there; buy above the first green
+candle at the turn, stop below it, target the swing high; skip trades with less than 1:3 reward to risk; once daily
+RSI closes above 60, trail the stop under the last few candles.
+
+Lookahead rules: monthly and weekly RSI come from the last completed candle before the day; every decision is made
+at a day's close and fills on a later day."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+from .costs import buy_cost_rate, load_costs, sell_cost_rate
+from .engine import Result
+from .gfs import closed_bars, last_closed_value, rsi_series
+
+DEFAULTS = {"rsi_period": 14, "htf_rsi_min": 60, "support": 40, "near_support": 45, "reset_rsi": 60,
+            "lookback": 60, "alert_valid_bars": 2, "min_rr": 3.0, "trail_bars": 3}
+
+
+def _bars(daily: pd.DataFrame) -> pd.DataFrame:
+    """Accept plain open/high/low/close/volume bars."""
+    extra = {k: v for k, v in (("adj_close", daily["close"]), ("deliv_qty", np.nan)) if k not in daily}
+    return daily.assign(**extra) if extra else daily
+
+
+@dataclass
+class Setup:
+    """Per daily bar. `alert` marks a signal candle that passed every rule, including the 1:3 check."""
+    rsi_day: np.ndarray
+    rsi_week: np.ndarray
+    rsi_month: np.ndarray
+    signal: np.ndarray        # first green candle turning up from a pullback that held 40
+    alert: np.ndarray         # signal with reward to risk at least min_rr
+    target: np.ndarray        # swing high of the pullback (NaN where no signal)
+    rr: np.ndarray            # planned reward to risk at the signal candle
+    # for the charts: what was true on each day (all known at that day's close)
+    htf_ok: np.ndarray = field(default=None)        # monthly and weekly RSI above the minimum
+    holding: np.ndarray = field(default=None)       # in a pullback from 60 that has dipped near 40 and held it
+    pullback_low: np.ndarray = field(default=None)  # lowest daily RSI so far in the current pullback (NaN if none)
+    trigger: np.ndarray = field(default=None)       # green candle with daily RSI turning up
+    low_mark: np.ndarray = field(default=None)      # the RSI low of a pullback that produced a signal
+
+
+def setups(daily: pd.DataFrame, cfg: dict | None = None) -> Setup:
+    cfg = {**DEFAULTS, **(cfg or {})}
+    daily = _bars(daily)
+    day = closed_bars(daily, "1D")
+    p = cfg["rsi_period"]
+    rsi = rsi_series(day, p).to_numpy()
+    month = last_closed_value(rsi_series(closed_bars(daily, "1M"), p), day.index)
+    week = last_closed_value(rsi_series(closed_bars(daily, "1W"), p), day.index)
+    o, h, l, c = (day[k].to_numpy(float) for k in ("open", "high", "low", "close"))
+    n = len(day)
+    signal, alert = np.zeros(n, bool), np.zeros(n, bool)
+    target, rr = np.full(n, np.nan), np.full(n, np.nan)
+    with np.errstate(invalid="ignore"):
+        htf_ok = (month > cfg["htf_rsi_min"]) & (week > cfg["htf_rsi_min"])
+        rising = np.r_[False, rsi[1:] > rsi[:-1]]
+    trigger = (c > o) & rising
+    holding, pullback_low, low_mark = np.zeros(n, bool), np.full(n, np.nan), np.zeros(n, bool)
+    last_reset, run_min = None, np.inf       # same pullback definition as the signal rule below
+    for t in range(n):
+        if last_reset is not None and t - last_reset <= cfg["lookback"] and not np.isnan(rsi[t]):
+            run_min = min(run_min, rsi[t])
+            pullback_low[t] = run_min
+            holding[t] = cfg["support"] <= run_min <= cfg["near_support"]
+        if not np.isnan(rsi[t]) and rsi[t] >= cfg["reset_rsi"]:
+            last_reset, run_min = t, np.inf
+
+    used_start = -1                       # one signal per pullback
+    for t in range(1, n):
+        if np.isnan(rsi[t]) or np.isnan(rsi[t - 1]):
+            continue
+        if not (month[t] > cfg["htf_rsi_min"] and week[t] > cfg["htf_rsi_min"]):
+            continue
+        if not (c[t] > o[t] and rsi[t] > rsi[t - 1]):          # green candle, RSI turning up
+            continue
+        # the pullback began on the last day daily RSI closed at or above 60
+        start = next((k for k in range(t - 1, max(-1, t - cfg["lookback"] - 1), -1)
+                      if rsi[k] >= cfg["reset_rsi"]), None)
+        if start is None or start == used_start:
+            continue
+        window = rsi[start + 1:t + 1]
+        if window.min() < cfg["support"] or window.min() > cfg["near_support"]:
+            continue                      # went below 40, or never came near it
+        low_at = start + 1 + int(window.argmin())
+        low_mark[low_at] = True
+        greens = [k for k in range(low_at, t) if c[k] > o[k] and rsi[k] > rsi[k - 1]]
+        if greens:                        # not the first green candle at the turn
+            continue
+        signal[t] = True
+        used_start = start
+        target[t] = h[start:t + 1].max()
+        risk = h[t] - l[t]
+        rr[t] = (target[t] - h[t]) / risk if risk > 0 else np.nan
+        alert[t] = bool(rr[t] >= cfg["min_rr"])
+    return Setup(rsi, week, month, signal, alert, target, rr, htf_ok, holding, pullback_low, trigger, low_mark)
+
+
+def simulate(daily: pd.DataFrame, setup: Setup, cfg: dict | None = None, costs: dict | None = None,
+             initial_cash: float = 100_000.0) -> Result:
+    """One position at a time, all capital. Buy stop above the alert candle (live for 2 days, cancelled if its low
+    breaks first). Exit: stop below the alert candle; target at the swing high until daily RSI closes at or above
+    60, after which the target is dropped and the stop trails under the lowest low of the last `trail_bars` days."""
+    cfg = {**DEFAULTS, **(cfg or {})}
+    c_ = costs or load_costs()
+    buy_r, sell_r, slip = buy_cost_rate(c_), sell_cost_rate(c_), c_["slippage_per_side"]
+    dp = c_.get("dp_charge_per_sell_inr", 0.0)
+    day = closed_bars(_bars(daily), "1D")
+    o, h, l, c = (day[k].to_numpy(float) for k in ("open", "high", "low", "close"))
+    dates, n, rsi = day.index, len(day), setup.rsi_day
+
+    cash, pos, pending, trades = initial_cash, None, None, []
+    outcome: dict[int, str] = {}           # signal day -> what happened to it
+    equity, held = np.empty(n), 0
+
+    def exit_(k: int, px_raw: float, reason: str) -> None:
+        nonlocal cash, pos
+        px = px_raw * (1 - slip)
+        gross = pos["shares"] * px
+        fee = gross * sell_r + dp
+        cash += gross - fee
+        pnl = gross - fee - pos["gross"] - pos["fee"]
+        trades.append({"entry_date": pos["date"], "exit_date": dates[k], "shares": pos["shares"],
+                       "entry_price": pos["px"], "exit_price": px, "pnl": pnl,
+                       "return": pnl / (pos["gross"] + pos["fee"]),
+                       "R": pnl / (pos["risk"] * pos["shares"]) if pos["risk"] > 0 else np.nan,
+                       "costs": pos["fee"] + fee, "reason": reason, "stop": pos["stop0"], "target": pos["target"],
+                       "planned_rr": pos["rr"], "signal_date": dates[pos["signal_day"]]})
+        pos = None
+
+    for k in range(n):
+        # entry from a live buy stop
+        if pos is None and pending is not None and pending["first"] <= k <= pending["expires"]:
+            fill = None
+            if o[k] >= pending["stop"]:
+                fill = o[k]                              # opened above the buy stop
+            elif l[k] <= pending["sl"]:
+                outcome[pending["day"]] = "not filled: low broke first"
+                pending = None                           # signal candle's low broke first: cancel
+            elif h[k] >= pending["stop"]:
+                fill = pending["stop"]
+            if fill is not None:
+                px = fill * (1 + slip)
+                shares = int(np.floor(cash / (1 + buy_r) / px))
+                outcome[pending["day"]] = "traded" if shares > 0 else "not filled: no cash"
+                if shares > 0:
+                    gross = shares * px
+                    fee = gross * buy_r
+                    cash -= gross + fee
+                    pos = {"date": dates[k], "px": px, "shares": shares, "gross": gross, "fee": fee,
+                           "sl": pending["sl"], "stop0": pending["sl"], "target": pending["target"],
+                           "risk": px - pending["sl"], "rr": pending["rr"], "trail": False,
+                           "signal_day": pending["day"]}
+                pending = None
+            elif pending is not None and k >= pending["expires"]:
+                outcome[pending["day"]] = "not filled: price never reached the buy stop"
+                pending = None
+
+        # exits during the day: stop first if stop and target are both touched
+        if pos is not None:
+            reason = "trailing stop" if pos["trail"] else "stop"
+            if o[k] <= pos["sl"]:
+                exit_(k, o[k], "gap " + reason)
+            elif l[k] <= pos["sl"]:
+                exit_(k, pos["sl"], reason)
+            elif not pos["trail"] and o[k] >= pos["target"]:
+                exit_(k, o[k], "gap target")
+            elif not pos["trail"] and h[k] >= pos["target"]:
+                exit_(k, pos["target"], "target (swing high)")
+
+        # decisions at the close, used from the next day
+        if pos is not None:
+            if not pos["trail"] and not np.isnan(rsi[k]) and rsi[k] >= cfg["reset_rsi"]:
+                pos["trail"] = True                      # crossed 60: let it run
+            if pos["trail"] and k + 1 >= cfg["trail_bars"]:
+                pos["sl"] = max(pos["sl"], l[k + 1 - cfg["trail_bars"]:k + 1].min())
+        if setup.signal[k] and not setup.alert[k]:
+            outcome[k] = f"skipped: reward 1:{setup.rr[k]:.1f} below 1:{cfg['min_rr']:g}"
+        elif setup.alert[k] and (pos is not None or pending is not None):
+            outcome[k] = "skipped: already in a trade" if pos is not None else "skipped: earlier order still live"
+        elif pos is None and pending is None and setup.alert[k]:
+            pending = {"first": k + 1, "expires": k + cfg["alert_valid_bars"], "stop": h[k], "sl": l[k],
+                       "target": setup.target[k], "rr": setup.rr[k], "day": k}
+
+        equity[k] = cash + (pos["shares"] * c[k] if pos is not None else 0.0)
+        held += pos is not None
+
+    if pending is not None:
+        outcome[pending["day"]] = "order still live at the end of the data"
+    signals = [{"date": dates[k], "status": outcome.get(k, "not checked"), "rr": setup.rr[k],
+                "target": setup.target[k]} for k in np.flatnonzero(setup.signal)]
+    open_now = [] if pos is None else [{"entry_date": pos["date"], "entry_price": pos["px"], "shares": pos["shares"],
+                                        "stop": pos["sl"], "target": None if pos["trail"] else pos["target"],
+                                        "value": pos["shares"] * c[-1]}]
+    return Result(equity=pd.Series(equity, index=dates, name="equity"), trades=pd.DataFrame(trades),
+                  exposure=held / n if n else 0.0, open_at_end=pos is not None, open_positions=open_now,
+                  signals=signals)

@@ -4,7 +4,7 @@ These charts appear on two pages of the dashboard (`.venv/bin/streamlit run app.
 
 - **Top down**: market, then a sector index, then a stock. Each has monthly, weekly and daily charts, nine in all.
 - **Strategy tester**: monthly, weekly and daily charts of one instrument, with the strategy's trades. This applies to
-  strategies that use several timeframes, such as GFS and the monthly + weekly + daily SMA.
+  strategies that use several timeframes, such as GFS, Bollinger Bands and the monthly + weekly + daily SMA.
 
 ## Reading the charts
 
@@ -22,6 +22,31 @@ These charts appear on two pages of the dashboard (`.venv/bin/streamlit run app.
   - Dashed lines = stoploss (red) and target (green) set at entry. Trailing moves are not drawn.
   - "Monthly value used" and "Weekly value used" in the header are the values the rules used that day. They come
     from the last completed candle.
+- **GFS conditions** (Strategy tester, GFS):
+  - **RSI lines turn green at 60 or above** on the monthly, weekly and daily RSI panes.
+  - **Daily background:** yellow = monthly and weekly RSI (last completed candles) both above 60; green = daily RSI
+    at or above 60 as well. A GFS setup forms in the yellow stretches, when daily RSI has pulled back from 60 toward
+    40 (the checklist shows whether it is holding 40).
+  - **Blue dot "RSI 42"** = the lowest daily RSI of the pullback that gave a signal.
+  - **Green square above a candle** = a signal: "GFS 40" (value buy: daily RSI held 40) or "GFS 60" (advanced:
+    daily RSI dipped from 63 to 57-63 and held). Grey = skipped because a trade was open (or, with the video exit,
+    "skip 1:1.7" = reward below 1:3). Whether the order filled shows only when the buy arrow appears.
+  - **Checklist** under the daily chart's header for the hovered day:
+    ✓/✗ Monthly RSI > 60, Weekly RSI > 60, 40 held, 60 held, Green candle with RSI up (and the reward, with the
+    video exit).
+  - **Signals table** under the trades lists every signal and what happened to it, with the trade's R.
+  - **Show a signal on the charts** (above the charts): pick one to centre all charts on it. Tick **Start a replay
+    the day before it** to watch it form day by day.
+- **Bollinger conditions** (Strategy tester, Bollinger Bands; rules in `docs/strategies/bbands_spec.md`):
+  - **Daily background:** darker blue = squeeze (band width at its lowest in 125 days); lighter blue = a squeeze
+    within the last 20 days, so a breakout now would count.
+  - **Green square** "Squeeze", "W" or "Dual" above a candle = a long setup that day. Grey "(in a trade)" = skipped
+    because a trade was open. Whether the order filled shows only when the buy arrow appears.
+  - **Blue dots W1, W2** = the W bottom's two lows. They appear only on the day the W is confirmed (close above the
+    peak between them), as in real time.
+  - **Orange** = short setups, marked only: "Squeeze down", "M top" with its highs M1 and M2.
+  - **Checklist** for the hovered day: band width and squeeze, close against the bands, RSI > 60, volume ÷ 50-day
+    average, money flow, weekly close against its middle band.
 - **Layout.** Vertical (stacked) is the default. Choose horizontal in the sidebar (Top down) or above the charts
   (tester).
 - **Full screen.** The button at the top right fills the screen with the charts. Press Esc to leave.
@@ -63,8 +88,21 @@ Keys work after you click once inside the chart area. Replay stops by itself at 
   mid-month, not its final value. The strategy rules still use only completed candles, shown as "value used" on the
   daily header.
 - **Trades appear when they happen.** An open trade shows its stop and target, but not its exit.
+- **Signal markers appear on the signal day.** The blue RSI-low dot is drawn on the low's day but only appears once
+  the signal comes, because only then is that day known to be the low. The background shading and the checklist
+  use only what was known at each day's close.
 - **On Top down, all three instruments stay on the same day.** If one has no data for that day (stock prices end a
   few days earlier than index prices), its chart stops at its last day.
+
+### Learning mode (commentary)
+
+For strategies that explain themselves (Bollinger Bands and GFS), a box above the charts describes each replay day:
+patterns as they appear, each setup with its entry, stop and target, and every buy and sell with the reason and the
+result. Older events are listed under "Earlier". A pattern found later (such as a W's first low) is shown with its own
+date in brackets, on the day it became known. Other strategies show their buys and sells in the box.
+
+**Pause at setups** (ticked by default, next to Exit replay) stops Play on every setup day. Decide buy, wait or skip,
+write down entry, stop and target, then press Day ▶ to see what happened. Untick it to play straight through.
 
 ### A simple way to practise
 

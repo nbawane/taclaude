@@ -1,55 +1,187 @@
+"""GFS (docs/strategies/gfs_spec.md): the value buy from the lesson video (daily RSI pullback to 40) and the
+advanced entry (daily RSI holds 57-63), with a choice of exits. The earlier spec is parked."""
+import numpy as np
 import pandas as pd
 
+from ..backtest import gfs_advanced as ga
 from ..backtest.engine import Result
-from ..backtest.gfs import build_signals, rsi_series, simulate
+from ..backtest.gfs import rsi_series
+from ..backtest.gfs_video import Setup, setups, simulate
 from .base import BLUE, ORANGE, PURPLE, Line, Param, Strategy, Timeframe, config
 
-_C = config()["gfs"]
-_MODES = ((1, "1: standard GFS"), (2, "2: GFS + RSI divergence"))
-_EXITS = (("A", f"A: {_C['exit_rr']}x risk target"),
-          ("B", f"B: sell half at RSI {_C['scale_rsi']}, rest below {_C['rest_exit_rsi']}"))
+_C = config()["gfs_video"]
+_TRAIL = tuple((n, f"Last {n} days' low") for n in (3, 4, 5))
+_KEYS = ("htf_rsi_min", "support", "near_support", "min_rr", "trail_bars")
+_ENTRIES = (("both", "Value (40) and advanced (60)"), ("value", "Value buy only: pullback to 40"),
+            ("advanced", "Advanced only: daily RSI holds 57-63"))
+_EXITS = (("weekly_60", "Hold until weekly RSI drops below 60"), ("rsi_40", "Daily RSI closes below 40"),
+          ("rsi_55", "Daily RSI closes below 55"), ("trail_3", "Trail under the last 3 candles' low"),
+          ("trail_5", "Trail under the last 5 candles' low"), ("target_2R", "Fixed target at 2x the risk"),
+          ("video", "Video: swing-high target, 1:3 filter, trail after 60 (value buy only)"))
 
 
 def _settings(p: dict) -> dict:
-    return {**_C, **{k: p[k] for k in ("htf_rsi_min", "pullback_low", "pullback_high")}}
+    return {**_C, **{k: p[k] for k in _KEYS if k in p}}
+
+
+def _mode(p: dict) -> tuple[bool, bool, str]:
+    """(use value entries, use advanced entries, exit)."""
+    exit_kind = p.get("exit_kind", "video")
+    entries = "value" if exit_kind == "video" else p.get("entries", "both")
+    return entries in ("both", "value"), entries in ("both", "advanced"), exit_kind
 
 
 def compute(bars: pd.DataFrame, p: dict) -> pd.DataFrame:
-    cfg = _settings(p)
-    s = build_signals(bars, cfg)
-    out = pd.DataFrame({"rsi_day": s.son_rsi, "rsi_week": s.f_rsi, "rsi_month": s.gf_rsi}, index=bars.index)
-    out["entry"] = s.mode1 if p["mode"] == 1 else s.mode2
+    s = setups(bars, _settings(p))
+    o, c = bars["open"].to_numpy(float), bars["close"].to_numpy(float)
+    adv, adv_low = ga.advanced_state(s.rsi_day, o, c, s.htf_ok)
+    out = pd.DataFrame({"rsi_day": s.rsi_day, "rsi_week": s.rsi_week, "rsi_month": s.rsi_month,
+                        "gfs_target": s.target, "gfs_rr": s.rr, "gfs_signal": s.signal, "gfs_htf_ok": s.htf_ok,
+                        "gfs_holding": s.holding, "gfs_low": s.pullback_low, "gfs_trigger": s.trigger,
+                        "gfs_low_mark": s.low_mark, "gfs_adv_signal": adv, "gfs_adv_low": adv_low},
+                       index=bars.index)
+    value, advanced, exit_kind = _mode(p)
+    out["entry"] = s.alert if exit_kind == "video" else (s.signal & value) | (adv & advanced)
     out["exit"] = False                      # exits are handled by execute()
     return out
 
 
 def execute(frame: pd.DataFrame, p: dict, cash: float) -> Result:
-    """Buy stop above the alert candle, stop below its low, then exit A or B (see gfs_spec.md)."""
-    res = simulate(frame, frame["entry"].to_numpy(bool), _settings(p), p["exit_mode"], initial_cash=cash,
-                   rsi=frame["rsi_day"].to_numpy())
-    if p["exit_mode"] == "B" and len(res.trades):
-        res.trades["target"] = float("nan")  # exit B has no price target
-    return res
+    """Buy stop above the signal candle, stop below it, then the chosen exit (see gfs_spec.md)."""
+    value, advanced, exit_kind = _mode(p)
+    if exit_kind == "video":
+        setup = Setup(frame["rsi_day"].to_numpy(), frame["rsi_week"].to_numpy(), frame["rsi_month"].to_numpy(),
+                      frame["gfs_signal"].to_numpy(bool), frame["entry"].to_numpy(bool),
+                      frame["gfs_target"].to_numpy(), frame["gfs_rr"].to_numpy())
+        return simulate(frame, setup, _settings(p), initial_cash=cash)
+    v = frame["gfs_signal"].to_numpy(bool) & value
+    a = frame["gfs_adv_signal"].to_numpy(bool) & advanced
+    return ga.simulate(frame, v, a, frame["rsi_day"].to_numpy(float), frame["rsi_week"].to_numpy(float), exit_kind,
+                       initial_cash=cash)
+
+
+GOOD, BAD, NEUTRAL = "#089981", "#9598a1", "#2962ff"
+
+
+def annotate(frame: pd.DataFrame, p: dict, result: Result) -> dict:
+    """What the daily chart shows: a checklist per day, the pullback lows and each signal, shading, and the
+    replay commentary. A marker never shows whether its order later filled: that appears as the buy arrow."""
+    cfg = _settings(p)
+    value, advanced, exit_kind = _mode(p)
+    video = exit_kind == "video"
+    f = frame
+    m, w, d, low, rr, alow = (f[k].to_numpy(float) for k in ("rsi_month", "rsi_week", "rsi_day", "gfs_low", "gfs_rr",
+                                                             "gfs_adv_low"))
+    o, h, lo_, c = (f[k].to_numpy(float) for k in ("open", "high", "low", "close"))
+    green = c > o
+    rising = np.r_[False, d[1:] > d[:-1]]
+    signal, holding = f["gfs_signal"].to_numpy(bool), f["gfs_holding"].to_numpy(bool)
+    adv_sig, htf = f["gfs_adv_signal"].to_numpy(bool), f["gfs_htf_ok"].to_numpy(bool)
+    v = lambda x: "-" if np.isnan(x) else f"{x:.1f}"          # noqa: E731
+    lim = cfg["htf_rsi_min"]
+    checks = {"Monthly": [], "Weekly": [], "Value": [], "Advanced": [], "Candle": []}
+    if video:
+        checks["Reward"] = []
+    for i in range(len(f)):
+        checks["Monthly"].append((m[i] > lim, f"Monthly RSI {v(m[i])} > {lim:g}"))
+        checks["Weekly"].append((w[i] > lim, f"Weekly RSI {v(w[i])} > {lim:g}"))
+        if np.isnan(low[i]):
+            checks["Value"].append((False, "40: daily above 60" if d[i] >= cfg["reset_rsi"] else "40: no pullback"))
+        elif low[i] < cfg["support"]:
+            checks["Value"].append((False, f"40: broke {cfg['support']:g} (low {v(low[i])})"))
+        else:
+            ok = bool(holding[i])
+            checks["Value"].append((ok, f"40 held (low {v(low[i])})" if ok else f"40: not near yet (low {v(low[i])})"))
+        if np.isnan(alow[i]):
+            checks["Advanced"].append((False, "60: daily above 63" if d[i] >= ga.ADV["top"] else "60: no dip from 63"))
+        elif alow[i] < ga.ADV["low"]:
+            checks["Advanced"].append((False, f"60: broke 57 (low {v(alow[i])})"))
+        else:
+            checks["Advanced"].append((True, f"60 held: dip to {v(alow[i])}"))
+        checks["Candle"].append((bool(green[i] and rising[i]), "Green candle, RSI up" if green[i] and rising[i]
+                                 else ("Red candle" if not green[i] else "RSI not rising")))
+        if video:
+            checks["Reward"].append((rr[i] >= cfg["min_rr"], f"Reward 1:{rr[i]:.1f}") if signal[i]
+                                    else (None, "Reward: on a signal day"))
+
+    status = {pd.Timestamp(x["date"]): x["status"] for x in result.signals}
+    traded = {pd.Timestamp(t["signal_date"]): t for t in result.trades.to_dict("records")} \
+        if len(result.trades) and "signal_date" in result.trades else {}
+    markers, rows, notes = [], [], []
+    lows = f.index[f["gfs_low_mark"].to_numpy(bool)]
+    days = [(day, "value 40") for day in f.index[signal & value]] + \
+           [(day, "advanced 60") for day in f.index[adv_sig & advanced & ~(signal & value)]]
+    for day, setup in sorted(days):
+        i = f.index.get_loc(day)
+        st = status.get(day, "outside the tested dates")
+        known = st.startswith("skipped")               # known on the day; a fill or a miss is only known later
+        if setup == "value 40":
+            before = lows[lows <= day]
+            if len(before):                            # the pullback's low is only known to be the low now
+                markers.append({"time": before[-1], "reveal": day, "position": "below", "shape": "circle",
+                                "color": NEUTRAL, "text": f"RSI {f.at[before[-1], 'rsi_day']:.0f}"})
+            label = (f"GFS 40 1:{rr[i]:.1f}" if video else "GFS 40")
+            dip = f"daily RSI pulled back to {v(low[i])} and held 40"
+        else:
+            label = "GFS 60"
+            dip = f"daily RSI dipped to {v(alow[i - 1] if not np.isnan(alow[i - 1]) else alow[i])} and held 57-63"
+        if known:
+            label = ("skip 1:%.1f" % rr[i]) if "reward" in st else label + " (in a trade)"
+        markers.append({"time": day, "position": "above", "shape": "square", "color": BAD if known else GOOD,
+                        "text": label})
+        notes.append({"time": day, "reveal": day, "pause": True,
+                      "text": f"GFS {setup.split()[0].upper()} signal: monthly RSI {v(m[i])}, weekly {v(w[i])}, {dip}; "
+                              f"green candle with RSI up to {v(d[i])}. Buy above {h[i]:.2f}, stop {lo_[i]:.2f}"
+                              + (f" ({st})" if known else "")})
+        t = traded.get(day)
+        rows.append({"date": day.date(), "setup": setup, "status": st, "monthly_rsi": round(m[i], 1),
+                     "weekly_rsi": round(w[i], 1), "daily_rsi": round(d[i], 1),
+                     "pullback_low": round(low[i] if setup == "value 40" else alow[i - 1], 1),
+                     "planned_reward": round(rr[i], 2) if setup == "value 40" else None,
+                     "R": round(t["R"], 2) if t else None, "return": t["return"] if t else None,
+                     "exit": t["reason"] if t else None})
+    # the higher timeframes switching on and off
+    for i in range(1, len(f)):
+        if htf[i] != htf[i - 1] and not (np.isnan(m[i]) or np.isnan(w[i])):
+            notes.append({"time": f.index[i], "reveal": f.index[i], "pause": False,
+                          "text": (f"GFS conditions ON: monthly RSI {v(m[i])} and weekly {v(w[i])} both above 60"
+                                   if htf[i] else f"GFS conditions OFF: monthly RSI {v(m[i])}, weekly {v(w[i])}")})
+    # yellow: monthly and weekly RSI above 60; green: daily RSI at or above 60 as well
+    shade = pd.Series(np.where(htf, np.where(d >= cfg["reset_rsi"], 2, 1), 0), index=f.index)
+    return {"checks": [{"label": k, "data": x} for k, x in checks.items()], "markers": markers, "shade": shade,
+            "shade_colors": {1: "rgba(255,193,7,0.16)", 2: "rgba(8,153,129,0.16)"}, "notes": notes,
+            "signals": pd.DataFrame(rows, columns=["date", "setup", "status", "monthly_rsi", "weekly_rsi", "daily_rsi",
+                                                   "pullback_low", "planned_reward", "R", "return", "exit"]),
+            "legend": "Background: yellow = monthly and weekly RSI (last completed candles) above 60; green = daily "
+                      "RSI at or above 60 as well. Green square = a signal: GFS 40 (value buy, daily RSI held 40) or "
+                      "GFS 60 (advanced, daily RSI held 57-63); grey = skipped (a trade was open, or reward below "
+                      "1:3 in video mode). The buy arrow shows whether the order filled. Blue dot = the 40 "
+                      "pullback's RSI low. Hover on a day for the checklist; during a replay the box above the charts "
+                      "explains each signal and trade."}
 
 
 def _higher(column: str, color: str):
-    """RSI on that timeframe's own completed candles."""
+    """RSI on that timeframe's own candles (the rules use completed candles only)."""
     def values(bars: pd.DataFrame, p: dict) -> pd.DataFrame:
         return pd.DataFrame({column: rsi_series(bars, _C["rsi_period"])}, index=bars.index)
-    return values, (), (Line(column, "RSI", color),)
+    return values, (), (Line(column, "RSI", color, good_above=_C["htf_rsi_min"]),)
 
 
 STRATEGY = Strategy(
     key="gfs", name="GFS (month, week, day RSI)", order=5,
-    rules="Monthly and weekly RSI (completed candles) above the minimum, after daily RSI pulled back into the zone. "
-          "Mode 1 needs a bullish candle with rising RSI; mode 2 needs a bullish RSI divergence. Entry is a buy stop "
-          "above that candle's high, valid for 2 days; the stoploss is its low.",
-    params=(Param("mode", "Trigger mode", 1, 1, 2, _MODES),
-            Param("exit_mode", "Exit", "A", None, None, _EXITS),
+    rules="Monthly and weekly RSI (last completed candle) above 60. Two entries: value buy = daily RSI falls back to "
+          "near 40 and holds (no close below 40); advanced = daily RSI dips from 63 to between 57 and 63 and holds. "
+          "Buy above the first green candle where daily RSI turns up (buy stop, live 2 days); stoploss below that "
+          "candle. Exit as chosen: by default hold until weekly RSI drops below 60. The video's own exit (swing-high "
+          "target, skip below 1:3, trail after RSI 60) is available for the value buy.",
+    params=(Param("entries", "Entries", "both", 0, 0, _ENTRIES),
+            Param("exit_kind", "Exit", "weekly_60", 0, 0, _EXITS),
             Param("htf_rsi_min", "Monthly and weekly RSI above", _C["htf_rsi_min"], 1, 99),
-            Param("pullback_low", "Daily pullback zone: low", _C["pullback_low"], 1, 99),
-            Param("pullback_high", "Daily pullback zone: high", _C["pullback_high"], 1, 99)),
-    compute=compute, execute=execute, rsi_panel=True,
-    panel=(Line("rsi_day", "Daily RSI", BLUE),),
+            Param("support", "Value buy: daily RSI support (no close below)", _C["support"], 1, 99),
+            Param("near_support", "Value buy: daily RSI must dip to at most", _C["near_support"], 1, 99),
+            Param("min_rr", "Video exit: minimum reward to risk", _C["min_rr"], 0.5, 20.0),
+            Param("trail_bars", "Video exit: trailing stop after RSI 60", _C["trail_bars"], 3, 5, _TRAIL)),
+    compute=compute, execute=execute, rsi_panel=True, annotate=annotate,
+    panel=(Line("rsi_day", "Daily RSI", BLUE, good_above=_C["reset_rsi"]),),
     timeframes=(Timeframe("1M", "Monthly", "rsi_month", *_higher("rsi_month", ORANGE)),
                 Timeframe("1W", "Weekly", "rsi_week", *_higher("rsi_week", PURPLE))))

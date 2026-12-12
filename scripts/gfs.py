@@ -1,6 +1,6 @@
 """Run the Bullish GFS + RSI divergence strategy on a stock.
 Usage: .venv/bin/python scripts/gfs.py RELIANCE [--years 10]
-Parameters: config/strategies.yaml (gfs). Rules: docs/strategies/gfs.md.
+Parameters: config/strategies.yaml (gfs). Rules: docs/strategies/parked/gfs_spec_v1.md (PARKED; the tester uses the video rules).
 """
 from __future__ import annotations
 

@@ -17,6 +17,7 @@ def compute(bars: pd.DataFrame, p: dict) -> pd.DataFrame:
 
 
 STRATEGY = Strategy(
+    in_tester=False,
     key="ema_cross", name="EMA crossover", order=3,
     rules="Buy when the fast EMA crosses above the slow EMA. Sell when it crosses below.",
     params=(Param("fast", "Fast EMA", _I["ema_fast"]["period"], 2, 100),

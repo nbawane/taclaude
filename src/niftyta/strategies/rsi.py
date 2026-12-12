@@ -16,6 +16,7 @@ def compute(bars: pd.DataFrame, p: dict) -> pd.DataFrame:
 
 
 STRATEGY = Strategy(
+    in_tester=False,
     key="rsi", name="RSI", order=2,
     rules="Buy when RSI crosses above the buy level. Sell when RSI crosses below the sell level.",
     params=(Param("period", "RSI length", _I["period"], 2, 100),
