@@ -11,7 +11,10 @@ from .base import BLUE, ORANGE, PURPLE, Line, Param, Strategy, Timeframe, config
 
 _C = config()["gfs_video"]
 _TRAIL = tuple((n, f"Last {n} days' low") for n in (3, 4, 5))
-_KEYS = ("htf_rsi_min", "support", "near_support", "min_rr", "trail_bars")
+_KEYS = ("htf_rsi_min", "htf_reading", "support", "near_support", "min_rr", "trail_bars")
+_READING = (("live", "Live: the week and month still forming (Malkan)"),
+            ("completed", "Last completed week and month"))
+WEAK_ABOVE = 2        # monthly or weekly RSI less than this above the minimum: setup weaker (can slip back by the close)
 _ENTRIES = (("both", "Value (40) and advanced (60)"), ("value", "Value buy only: pullback to 40"),
             ("advanced", "Advanced only: daily RSI holds 57-63"))
 _EXITS = (("weekly_60", "Hold until weekly RSI drops below 60"), ("rsi_40", "Daily RSI closes below 40"),
@@ -35,13 +38,14 @@ def compute(bars: pd.DataFrame, p: dict) -> pd.DataFrame:
     s = setups(bars, _settings(p))
     o, c = bars["open"].to_numpy(float), bars["close"].to_numpy(float)
     adv, adv_low = ga.advanced_state(s.rsi_day, o, c, s.htf_ok)
+    cross = ga.cross_40_signals(s.rsi_day, o, c, s.htf_ok)
     out = pd.DataFrame({"rsi_day": s.rsi_day, "rsi_week": s.rsi_week, "rsi_month": s.rsi_month,
                         "gfs_target": s.target, "gfs_rr": s.rr, "gfs_signal": s.signal, "gfs_htf_ok": s.htf_ok,
                         "gfs_holding": s.holding, "gfs_low": s.pullback_low, "gfs_trigger": s.trigger,
-                        "gfs_low_mark": s.low_mark, "gfs_adv_signal": adv, "gfs_adv_low": adv_low},
+                        "gfs_low_mark": s.low_mark, "gfs_adv_signal": adv, "gfs_adv_low": adv_low, "gfs_cross40": cross},
                        index=bars.index)
     value, advanced, exit_kind = _mode(p)
-    out["entry"] = s.alert if exit_kind == "video" else (s.signal & value) | (adv & advanced)
+    out["entry"] = s.alert if exit_kind == "video" else ((s.signal | cross) & value) | (adv & advanced)
     out["exit"] = False                      # exits are handled by execute()
     return out
 
@@ -54,7 +58,7 @@ def execute(frame: pd.DataFrame, p: dict, cash: float) -> Result:
                       frame["gfs_signal"].to_numpy(bool), frame["entry"].to_numpy(bool),
                       frame["gfs_target"].to_numpy(), frame["gfs_rr"].to_numpy())
         return simulate(frame, setup, _settings(p), initial_cash=cash)
-    v = frame["gfs_signal"].to_numpy(bool) & value
+    v = (frame["gfs_signal"].to_numpy(bool) | frame["gfs_cross40"].to_numpy(bool)) & value
     a = frame["gfs_adv_signal"].to_numpy(bool) & advanced
     return ga.simulate(frame, v, a, frame["rsi_day"].to_numpy(float), frame["rsi_week"].to_numpy(float), exit_kind,
                        initial_cash=cash)
@@ -75,16 +79,20 @@ def annotate(frame: pd.DataFrame, p: dict, result: Result) -> dict:
     o, h, lo_, c = (f[k].to_numpy(float) for k in ("open", "high", "low", "close"))
     green = c > o
     rising = np.r_[False, d[1:] > d[:-1]]
-    signal, holding = f["gfs_signal"].to_numpy(bool), f["gfs_holding"].to_numpy(bool)
+    holding, cross = f["gfs_holding"].to_numpy(bool), f["gfs_cross40"].to_numpy(bool)
+    signal = f["gfs_signal"].to_numpy(bool) | (cross & (not video))
     adv_sig, htf = f["gfs_adv_signal"].to_numpy(bool), f["gfs_htf_ok"].to_numpy(bool)
     v = lambda x: "-" if np.isnan(x) else f"{x:.1f}"          # noqa: E731
     lim = cfg["htf_rsi_min"]
     checks = {"Monthly": [], "Weekly": [], "Value": [], "Advanced": [], "Candle": []}
     if video:
         checks["Reward"] = []
+    live = cfg.get("htf_reading", "completed") == "live"
+    tag = " (forming)" if live else " (last completed)"
+    weak = lambda x: " weaker: just above" if lim < x < lim + WEAK_ABOVE else ""   # noqa: E731
     for i in range(len(f)):
-        checks["Monthly"].append((m[i] > lim, f"Monthly RSI {v(m[i])} > {lim:g}"))
-        checks["Weekly"].append((w[i] > lim, f"Weekly RSI {v(w[i])} > {lim:g}"))
+        checks["Monthly"].append((m[i] > lim, f"Monthly RSI{tag} {v(m[i])} > {lim:g}{weak(m[i])}"))
+        checks["Weekly"].append((w[i] > lim, f"Weekly RSI{tag} {v(w[i])} > {lim:g}{weak(w[i])}"))
         if np.isnan(low[i]):
             checks["Value"].append((False, "40: daily above 60" if d[i] >= cfg["reset_rsi"] else "40: no pullback"))
         elif low[i] < cfg["support"]:
@@ -116,12 +124,13 @@ def annotate(frame: pd.DataFrame, p: dict, result: Result) -> dict:
         st = status.get(day, "outside the tested dates")
         known = st.startswith("skipped")               # known on the day; a fill or a miss is only known later
         if setup == "value 40":
-            before = lows[lows <= day]
+            before = lows[lows <= day] if not cross[i] else lows[:0]
             if len(before):                            # the pullback's low is only known to be the low now
                 markers.append({"time": before[-1], "reveal": day, "position": "below", "shape": "circle",
                                 "color": NEUTRAL, "text": f"RSI {f.at[before[-1], 'rsi_day']:.0f}"})
             label = (f"GFS 40 1:{rr[i]:.1f}" if video else "GFS 40")
-            dip = f"daily RSI pulled back to {v(low[i])} and held 40"
+            dip = (f"daily RSI dipped under 40 and crossed back above it ({v(d[i - 1])} to {v(d[i])})" if cross[i]
+                   else f"daily RSI pulled back to {v(low[i])} and held 40")
         else:
             label = "GFS 60"
             dip = f"daily RSI dipped to {v(alow[i - 1] if not np.isnan(alow[i - 1]) else alow[i])} and held 57-63"
@@ -132,7 +141,9 @@ def annotate(frame: pd.DataFrame, p: dict, result: Result) -> dict:
         notes.append({"time": day, "reveal": day, "pause": True,
                       "text": f"GFS {setup.split()[0].upper()} signal: monthly RSI {v(m[i])}, weekly {v(w[i])}, {dip}; "
                               f"green candle with RSI up to {v(d[i])}. Buy above {h[i]:.2f}, stop {lo_[i]:.2f}"
-                              + (f" ({st})" if known else "")})
+                              + (f" ({st})" if known else "")
+                              + (". Weaker: monthly or weekly RSI only just above 60 and still forming, so it can "
+                                 "slip back by the close" if live and (weak(m[i]) or weak(w[i])) else "")})
         t = traded.get(day)
         rows.append({"date": day.date(), "setup": setup, "status": st, "monthly_rsi": round(m[i], 1),
                      "weekly_rsi": round(w[i], 1), "daily_rsi": round(d[i], 1),
@@ -152,7 +163,8 @@ def annotate(frame: pd.DataFrame, p: dict, result: Result) -> dict:
             "shade_colors": {1: "rgba(255,193,7,0.16)", 2: "rgba(8,153,129,0.16)"}, "notes": notes,
             "signals": pd.DataFrame(rows, columns=["date", "setup", "status", "monthly_rsi", "weekly_rsi", "daily_rsi",
                                                    "pullback_low", "planned_reward", "R", "return", "exit"]),
-            "legend": "Background: yellow = monthly and weekly RSI (last completed candles) above 60; green = daily "
+            "legend": "Background: yellow = monthly and weekly RSI above 60 (" + ("the candles still forming, as "
+                      "at each day's close" if live else "last completed candles") + "); green = daily "
                       "RSI at or above 60 as well. Green square = a signal: GFS 40 (value buy, daily RSI held 40) or "
                       "GFS 60 (advanced, daily RSI held 57-63); grey = skipped (a trade was open, or reward below "
                       "1:3 in video mode). The buy arrow shows whether the order filled. Blue dot = the 40 "
@@ -169,14 +181,16 @@ def _higher(column: str, color: str):
 
 STRATEGY = Strategy(
     key="gfs", name="GFS (month, week, day RSI)", order=5,
-    rules="Monthly and weekly RSI (last completed candle) above 60. Two entries: value buy = daily RSI falls back to "
-          "near 40 and holds (no close below 40); advanced = daily RSI dips from 63 to between 57 and 63 and holds. "
+    rules="Monthly and weekly RSI above 60, read live from the candles still forming (Malkan's way) or from the last "
+          "completed ones (setting). Two entries: value buy = daily RSI falls back to "
+          "near 40 and holds (no close below 40), or dips under 40 (not below 38) and crosses back above 40; advanced = daily RSI dips from 63 to between 57 and 63 and holds. "
           "Buy above the first green candle where daily RSI turns up (buy stop, live 2 days); stoploss below that "
           "candle. Exit as chosen: by default hold until weekly RSI drops below 60. The video's own exit (swing-high "
           "target, skip below 1:3, trail after RSI 60) is available for the value buy.",
     params=(Param("entries", "Entries", "both", 0, 0, _ENTRIES),
             Param("exit_kind", "Exit", "weekly_60", 0, 0, _EXITS),
             Param("htf_rsi_min", "Monthly and weekly RSI above", _C["htf_rsi_min"], 1, 99),
+            Param("htf_reading", "Monthly and weekly RSI read from", _C.get("htf_reading", "live"), 0, 0, _READING),
             Param("support", "Value buy: daily RSI support (no close below)", _C["support"], 1, 99),
             Param("near_support", "Value buy: daily RSI must dip to at most", _C["near_support"], 1, 99),
             Param("min_rr", "Video exit: minimum reward to risk", _C["min_rr"], 0.5, 20.0),

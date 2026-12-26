@@ -1,0 +1,6 @@
+entry_type,signals,not_filled
+GFS 40 (value),15,6
+GFS 60 (advanced),24,4
+breakout: htf turned on,11,4
+breakout: re-cross after pause,25,4
+breakout: straight cross,16,5

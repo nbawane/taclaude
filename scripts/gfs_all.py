@@ -91,7 +91,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     gfs = all_strategies()["gfs"]
     defaults = {p.name: p.default for p in gfs.params}
-    defaults.update(entries="value", exit_kind="video")      # this script tests the lesson video's own rules
+    defaults.update(entries="value", exit_kind="video", support=40)   # the lesson video's own rules
     for item in args.set:
         key, value = item.split("=", 1)
         if key not in defaults:

@@ -20,11 +20,12 @@ These charts appear on two pages of the dashboard (`.venv/bin/streamlit run app.
 - **Strategy tester extras** (daily chart):
   - Green arrow = buy; red arrow = sell, labelled with the trade's return.
   - Dashed lines = stoploss (red) and target (green) set at entry. Trailing moves are not drawn.
-  - "Monthly value used" and "Weekly value used" in the header are the values the rules used that day. They come
-    from the last completed candle.
+  - "Monthly value used" and "Weekly value used" in the header are the values the rules used that day. For GFS
+    they are live by default: the week and month still forming, as at that day's close (setting *Monthly and weekly
+    RSI read from*: live or last completed).
 - **GFS conditions** (Strategy tester, GFS):
   - **RSI lines turn green at 60 or above** on the monthly, weekly and daily RSI panes.
-  - **Daily background:** yellow = monthly and weekly RSI (last completed candles) both above 60; green = daily RSI
+  - **Daily background:** yellow = monthly and weekly RSI (live, see above) both above 60; green = daily RSI
     at or above 60 as well. A GFS setup forms in the yellow stretches, when daily RSI has pulled back from 60 toward
     40 (the checklist shows whether it is holding 40).
   - **Blue dot "RSI 42"** = the lowest daily RSI of the pullback that gave a signal.
@@ -85,8 +86,9 @@ Keys work after you click once inside the chart area. Replay stops by itself at 
 - **Weekly and monthly candles build up day by day**, exactly as they stood at that day's close. They stay faint until
   the week or month is complete. On the month's last trading day the monthly candle turns solid.
 - **Weekly and monthly RSI or SMA move with the forming candle.** Mid-month you see the monthly RSI as it was
-  mid-month, not its final value. The strategy rules still use only completed candles, shown as "value used" on the
-  daily header.
+  mid-month, not its final value. GFS reads these live values too (by default); other strategies use only completed
+  candles. Either way the rules' value is shown as "value used" on the daily header. The checklist adds *weaker: just
+  above* when a forming monthly or weekly RSI is only 60–62.
 - **Trades appear when they happen.** An open trade shows its stop and target, but not its exit.
 - **Signal markers appear on the signal day.** The blue RSI-low dot is drawn on the low's day but only appears once
   the signal comes, because only then is that day known to be the low. The background shading and the checklist
@@ -103,6 +105,75 @@ date in brackets, on the day it became known. Other strategies show their buys a
 
 **Pause at setups** (ticked by default, next to Exit replay) stops Play on every setup day. Decide buy, wait or skip,
 write down entry, stop and target, then press Day ▶ to see what happened. Untick it to play straight through.
+
+### Position tool (entry, stop, target)
+
+Like TradingView's long position. Press **📐 Position** (top right), then click a candle on a price chart, usually
+the alert candle. It draws:
+- **Entry** at the candle's high, **Stop** at its low, **Target** at 3 times the risk. Drag any of the three lines
+  up or down to adjust.
+- A green box (entry to target) and a red box (entry to stop), with each price, the points and the % from the entry,
+  and the **R:R** in the middle.
+- A status line: *Waiting: buy above …*, *In trade since …* (with the R so far), *Target hit* or *Stop hit* (with the
+  date, price and R). In replay it uses only the candles shown so far, so it never gives away the future. If one
+  candle touches both, the stop counts first.
+
+One position at a time; **✕ Position** removes it. It stays on the chart while you step through the replay.
+
+### Recent highs
+
+The **Highs** button (on by default) marks, on the daily chart, the nearest **unbroken highs above the last close**
+(up to 3) as grey dashed lines, labelled *High 28 May* or *Top 28 May* (the highest high so far). A swing high is a
+candle whose high is above the 5 candles on each side, so in replay it appears 5 days after it formed; a high that
+price has since traded above is dropped. Use them as targets: if one lies between the entry and the 3R line (inside
+the Position tool's green box), the setup fails 1:3. No line above the price means a new high.
+
+Each label is placed by itself in empty space on its line, clear of candles and marker text. **Drag a label sideways**
+to put it where you want; it stays there (on its line) while you step through the replay. **Double-click** a label to
+put it back to the automatic place.
+
+### Candle patterns
+
+The **Patterns** button marks candlestick patterns on the month, week and day charts: **bullish below the candle in
+green, bearish above it in red**, one per candle (the strongest). Hovering a candle adds *Pattern: …* to its legend
+line, with any other patterns found on it. Click it to cycle:
+
+- **Patterns** (off, the default)
+- **Patterns: key**: only the strong ones where they matter for GFS. Bullish engulfing, hammer, morning star, kicker,
+  pro gap and bull sash when that chart's RSI is near 40 (≤ 47) or near 60 (55–65); bearish engulfing, shooting star,
+  evening star, kicker and pro gap down when RSI is 70 or more (a warning while in a trade). About 8–10% of candles.
+- **Patterns: all**: everything in the table below (about a third of all candles).
+
+| Bullish | Bearish |
+|---|---|
+| Kicker, engulfing, morning star, three white soldiers, **pro gap up**, **bull sash**, piercing line, hammer, inverted hammer, separating line, marubozu, harami, dragonfly doji | Kicker, engulfing, evening star, three black crows, **pro gap down**, dark cloud cover, shooting star, hanging man, separating line, marubozu, harami, gravestone doji |
+
+Strongest first. Harami, dragonfly and gravestone get an arrow without a name (hover for it); a plain doji is only
+named in the legend. Most come from TA-Lib; the pro gap and bull sash follow Vishal Malkan
+(`docs/research/malkan_pro_gaps.md`): a **pro gap up** is a real red candle followed by an open clearly above its
+close (at least 0.2% of the price and a quarter of that candle's range); a **bull sash** is a red candle closing near
+its low, then an open a little above that close and a green day. Pro gap down is the mirror.
+
+In replay a pattern appears only once its last candle has closed: on the day for daily patterns, and after the week
+or month has ended for weekly and monthly ones (never on the candle still forming).
+
+Patterns look only at the shape of one to three candles. They ignore the trend and any support or resistance, so a
+"hammer" in the middle of a range means little. Use them as hints next to the setup (for example a bullish pattern as
+the GFS alert candle at RSI 40 or 60), not as signals on their own.
+
+### Snapshot (📷 Snap, key S)
+
+Takes a picture of the whole chart page as you see it (commentary box, the three charts, Highs labels, Position
+boxes). It is **copied to the clipboard**, so you can paste it straight into Claude (⌘V), and **saved to Downloads**
+as `SYMBOL_YYYY-MM-DD.png` (the replay day). To journal it with your own picture instead of a redrawn one:
+`scripts/journal.py add ... --image latest` (the newest Snap of that symbol and replay day in Downloads). Needs the
+internet once per page load (the html2canvas library comes from cdnjs).
+
+### RSI value on the axis
+
+Every RSI pane shows its current value as a small label on the right axis: green at 60 or above, the line's usual
+colour below. It follows the replay: it is the value of the last candle shown, including the weekly or monthly
+candle that is still forming.
 
 ### A simple way to practise
 

@@ -5,8 +5,9 @@ Long only. Monthly and weekly RSI above 60; daily RSI falls back to 40 and holds
 candle at the turn, stop below it, target the swing high; skip trades with less than 1:3 reward to risk; once daily
 RSI closes above 60, trail the stop under the last few candles.
 
-Lookahead rules: monthly and weekly RSI come from the last completed candle before the day; every decision is made
-at a day's close and fills on a later day."""
+Lookahead rules: monthly and weekly RSI come from the last completed candle before the day, or with
+`htf_reading: live` (Malkan's way, the default since 2026-12-26) from the candle still forming as it stood at that
+day's close; every decision is made at a day's close and fills on a later day."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -20,6 +21,43 @@ from .gfs import closed_bars, last_closed_value, rsi_series
 
 DEFAULTS = {"rsi_period": 14, "htf_rsi_min": 60, "support": 40, "near_support": 45, "reset_rsi": 60,
             "lookback": 60, "alert_valid_bars": 2, "min_rr": 3.0, "trail_bars": 3}
+
+
+def on_close_value(htf: pd.Series, son_dates: pd.DatetimeIndex, rule: str) -> np.ndarray:
+    """Like last_closed_value, but a week or month counts from its own last trading day's close (a Friday, or the
+    last session of the month), since it is complete at that close. Option `htf_on_close` (off by default)."""
+    from ..data.timeframes import RULES
+    last = pd.Series(son_dates, index=son_dates).resample(RULES[rule], label="right", closed="right").max()
+    known = pd.Series(htf.to_numpy(), index=last.reindex(htf.index).to_numpy()).dropna()
+    known = known[~known.index.isna()].sort_index()
+    pos = np.searchsorted(known.index.values, son_dates.values, side="right") - 1
+    out = np.full(len(son_dates), np.nan)
+    ok = pos >= 0
+    out[ok] = known.to_numpy()[pos[ok]]
+    return out
+
+
+def live_value(daily: pd.DataFrame, son_dates: pd.DatetimeIndex, rule: str, period: int) -> np.ndarray:
+    """Malkan's live reading: for each day, the RSI of the week or month still forming, with that day's close as
+    its latest close (as a live chart shows it at that close). Option `htf_reading: live`."""
+    import talib
+    from ..reporting.replay import ROLL
+    close = daily["close"].dropna()
+    label = close.index + ROLL[rule]
+    finals = close.groupby(label).last()                      # each period's last close (the final one once done)
+    k = finals.index.get_indexer(label)
+    base = finals.to_numpy(float)
+    out = pd.Series(np.nan, index=close.index)
+    vals = np.full(len(close), np.nan)
+    cl = close.to_numpy(float)
+    for i in range(len(close)):
+        if k[i] < period:
+            continue
+        arr = base[:k[i] + 1].copy()
+        arr[-1] = cl[i]
+        vals[i] = talib.RSI(arr, timeperiod=period)[-1]
+    out[:] = vals
+    return out.reindex(son_dates).to_numpy()
 
 
 def _bars(daily: pd.DataFrame) -> pd.DataFrame:
@@ -52,8 +90,12 @@ def setups(daily: pd.DataFrame, cfg: dict | None = None) -> Setup:
     day = closed_bars(daily, "1D")
     p = cfg["rsi_period"]
     rsi = rsi_series(day, p).to_numpy()
-    month = last_closed_value(rsi_series(closed_bars(daily, "1M"), p), day.index)
-    week = last_closed_value(rsi_series(closed_bars(daily, "1W"), p), day.index)
+    if cfg.get("htf_reading", "completed") == "live":
+        month, week = (live_value(day, day.index, r, p) for r in ("1M", "1W"))
+    else:
+        htf = on_close_value if cfg.get("htf_on_close") else (lambda s_, idx, rule: last_closed_value(s_, idx))
+        month = htf(rsi_series(closed_bars(daily, "1M"), p), day.index, "1M")
+        week = htf(rsi_series(closed_bars(daily, "1W"), p), day.index, "1W")
     o, h, l, c = (day[k].to_numpy(float) for k in ("open", "high", "low", "close"))
     n = len(day)
     signal, alert = np.zeros(n, bool), np.zeros(n, bool)

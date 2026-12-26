@@ -14,14 +14,18 @@ the same entries.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+import yaml
 
 from .costs import buy_cost_rate, load_costs, sell_cost_rate
 from .engine import Result
 from .gfs_video import setups
 
 ADV = {"top": 63.0, "low": 57.0, "htf": 60.0}
+_VALUE = yaml.safe_load(open(Path(__file__).resolve().parents[3] / "config" / "strategies.yaml"))["gfs_video"]
 EXITS = {
     "trail_3": "stop under the lowest low of the last 3 candles (video)",
     "trail_5": "stop under the lowest low of the last 5 candles (video)",
@@ -29,6 +33,11 @@ EXITS = {
     "rsi_40": "daily RSI closes below 40",
     "weekly_60": "weekly RSI (last completed) below 60",
     "target_2R": "fixed target at 2x the risk",
+}
+LOCKS = {
+    "lock2R_weekly_60": "weekly RSI below 60, and the stop moves to the entry price once the trade is +2R",
+    "lock2R_rsi_55": "daily RSI below 55, and the stop moves to the entry price once the trade is +2R",
+    "trail3_after_1R": "first stop until the trade is +1R, then the 3-candle trail",
 }
 
 
@@ -84,23 +93,30 @@ def _exit(kind: str, e: int, px: float, sl: float, o, h, l, c, rsi, week):
     risk = px - sl
     stop, sell_next = sl, None
     n = len(o)
+    lock = kind.startswith("lock2R_")
+    base = kind.replace("lock2R_", "")
+    trail_on = kind.startswith("trail_")
     for k in range(e + 1, n):
         if sell_next:
             return k, o[k], sell_next
-        if kind.startswith("trail_"):
-            m = int(kind.split("_")[1])
+        if kind == "trail3_after_1R" and not trail_on and h[k - 1] >= px + risk:
+            trail_on = True                                   # +1R reached by yesterday: start trailing
+        if trail_on:
+            m = 3 if kind == "trail3_after_1R" else int(kind.split("_")[1])
             stop = max(stop, l[max(e, k - m):k].min())       # lows of the last m completed candles
+        if lock and h[k - 1] >= px + 2 * risk:
+            stop = max(stop, px)                              # +2R reached: the stop moves to the entry price
         if o[k] <= stop:
             return k, o[k], "stop (gap)" if stop == sl else "trailing stop (gap)"
         if l[k] <= stop:
             return k, stop, "stop" if stop == sl else "trailing stop"
         if kind == "target_2R" and h[k] >= px + 2 * risk:
             return k, max(o[k], px + 2 * risk), "target 2R"
-        if kind == "rsi_55" and rsi[k] < 55:
+        if base == "rsi_55" and rsi[k] < 55:
             sell_next = "daily RSI below 55"
-        elif kind == "rsi_40" and rsi[k] < 40:
+        elif base == "rsi_40" and rsi[k] < 40:
             sell_next = "daily RSI below 40"
-        elif kind == "weekly_60" and not np.isnan(week[k]) and week[k] < 60:
+        elif base == "weekly_60" and not np.isnan(week[k]) and week[k] < 60:
             sell_next = "weekly RSI below 60"
     return None
 
@@ -108,7 +124,7 @@ def _exit(kind: str, e: int, px: float, sl: float, o, h, l, c, rsi, week):
 def trades(daily: pd.DataFrame, symbol: str = "", costs: dict | None = None) -> pd.DataFrame:
     """Every value (40) and advanced (60) signal, traded with every exit. One row per signal and exit."""
     d = daily.dropna(subset=["open", "high", "low", "close"])
-    s = setups(d)
+    s = setups(d, _VALUE)
     o, h, l, c = (d[k].to_numpy(float) for k in ("open", "high", "low", "close"))
     htf_ok = (s.rsi_month > ADV["htf"]) & (s.rsi_week > ADV["htf"])
     entries = {"value_40": s.signal, "advanced_60": advanced_signals(s.rsi_day, o, c, htf_ok)}
@@ -251,3 +267,67 @@ def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: 
     return Result(equity=pd.Series(equity, index=dates, name="equity"), trades=pd.DataFrame(trades),
                   exposure=held / n if n else 0.0, open_at_end=pos is not None, open_positions=open_now,
                   signals=signals)
+
+
+def cross_40_signals(rsi: np.ndarray, o: np.ndarray, c: np.ndarray, htf_ok: np.ndarray, level: float = 40.0,
+                     floor: float = 38.0, reset: float = 60.0) -> np.ndarray:
+    """Value buy by the 40 cross: in a pullback from `reset`, daily RSI closes below `level` (never below `floor`)
+    and then closes back above `level` on a green candle. Added with the user on 2026-12-13 (Nifty Bank, May 2019)."""
+    n = len(rsi)
+    sig = np.zeros(n, bool)
+    lowest, active = np.inf, False
+    for t in range(1, n):
+        r = rsi[t]
+        if np.isnan(r):
+            continue
+        if r >= reset:
+            lowest, active = np.inf, True
+            continue
+        if not active:
+            continue
+        if rsi[t - 1] < level <= r and floor <= lowest and c[t] > o[t] and htf_ok[t]:
+            sig[t] = True
+        lowest = min(lowest, r)
+        if lowest < floor:
+            active = False                         # went below 38: the pullback has failed
+    return sig
+
+
+def breakout_signals(rsi: np.ndarray, o: np.ndarray, c: np.ndarray, htf_ok: np.ndarray, level: float = 60.0):
+    """The user's breakout entry (journal trades 5 and 8): the first day monthly, weekly and daily RSI are all above
+    `level` after a day when they were not, on a green candle (the background turns green)."""
+    on = htf_ok & (rsi >= level)
+    return on & ~np.r_[False, on[:-1]] & (c > o)
+
+
+def variant_trades(daily: pd.DataFrame, symbol: str, v: dict, exits: tuple, costs: dict | None = None) -> pd.DataFrame:
+    """Every value, advanced and breakout signal traded on its own with each exit, under a rule variant:
+    v = {"support": 40 or 38, "cross": bool (40-cross value buy), "on_close": bool (Friday fix)}."""
+    d = daily.dropna(subset=["open", "high", "low", "close"])
+    s = setups(d, {**_VALUE, "support": v.get("support", 40), "htf_on_close": v.get("on_close", False)})
+    o, h, l, c = (d[k].to_numpy(float) for k in ("open", "high", "low", "close"))
+    htf_ok = (s.rsi_month > ADV["htf"]) & (s.rsi_week > ADV["htf"])
+    value = s.signal | (cross_40_signals(s.rsi_day, o, c, htf_ok) if v.get("cross") else False)
+    entries = {"value_40": value, "advanced_60": advanced_signals(s.rsi_day, o, c, htf_ok),
+               "breakout": breakout_signals(s.rsi_day, o, c, htf_ok)}
+    cst = costs or load_costs()
+    buy_r, sell_r, slip = buy_cost_rate(cst), sell_cost_rate(cst), cst["slippage_per_side"]
+    dates, rows = d.index, []
+    for name, sig in entries.items():
+        for i in np.flatnonzero(sig):
+            e, px = _fill(i, o, h, l)
+            if e is None or px - l[i] <= 0:
+                rows.append({"symbol": symbol, "entry_type": name, "signal_date": dates[i], "exit_kind": "",
+                             "status": "not filled"})
+                continue
+            for kind in exits:
+                out = _exit(kind, e, px, l[i], o, h, l, c, s.rsi_day, s.rsi_week)
+                if out is None:
+                    continue
+                x, xp, why = out
+                paid, got = px * (1 + slip) * (1 + buy_r), xp * (1 - slip) * (1 - sell_r)
+                rows.append({"symbol": symbol, "entry_type": name, "signal_date": dates[i], "exit_kind": kind,
+                             "status": "closed", "entry_date": dates[e], "entry": round(px, 2),
+                             "stop": round(l[i], 2), "exit_date": dates[x], "exit": round(xp, 2), "why": why,
+                             "R": (xp - px) / (px - l[i]), "return": got / paid - 1, "days": int(x - e)})
+    return pd.DataFrame(rows)

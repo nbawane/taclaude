@@ -1,0 +1,129 @@
+run: gfs_video
+time: '2026-12-26T18:07:27'
+command: 'python scripts/gfs_all.py --quick --label monthly/weekly RSI read: completed
+  (Malkan reads live, decided 2026-12-26) --set htf_reading=completed'
+code:
+  commit: 6b6e198
+  uncommitted_changes:
+  - gitignore
+  - config/strategies.yaml
+  - data/reference/corporate_actions.csv
+  - data/reference/corporate_actions_unexplained.csv
+  - docs/charts_and_replay.md
+  - docs/journal/README.md
+  - docs/journal/journal.csv
+  - docs/results/README.md
+  - docs/results/runs.csv
+  - docs/strategies/gfs_spec.md
+  - pages/1_MTF_SMA_strategy.py -> dormant_pages/1_MTF_SMA_strategy.py
+  - pages/2_Portfolio.py -> dormant_pages/2_Portfolio.py
+  - scripts/gfs_all.py
+  - scripts/journal.py
+  - src/niftyta/backtest/gfs_advanced.py
+  - src/niftyta/backtest/gfs_video.py
+  - src/niftyta/data/ca_parse.py
+  - src/niftyta/data/store.py
+  - src/niftyta/reporting/mtf_chart.html
+  - src/niftyta/reporting/mtf_chart.py
+  - src/niftyta/reporting/topdown_chart.py
+  - src/niftyta/strategies/gfs.py
+  - tests/test_gfs_video.py
+  - tests/test_strategy_template.py
+  - data/reference/chartink_factors.csv
+  - data/reference/chartink_not_applied.csv
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - data/reference/corporate_actions_not_applied.csv
+  - data/reference/nse_corporate_actions/CF-CA-equities-ALL.csv
+  - docs/journal/images/008_Nifty_Bank_2019-03-11_trailing_stop.html
+  - docs/journal/images/008_Nifty_Bank_2019-03-11_trailing_stop.png
+  - docs/journal/images/009_Nifty_Bank_2019-04-18_trade.png
+  - docs/journal/images/010_Nifty_Bank_2019-04-22_doubt.png
+  - docs/journal/images/011_Nifty_Bank_2019-05-17_assumption.png
+  - docs/journal/images/012_Nifty_Bank_2019-05-24_doubt.png
+  - docs/journal/images/013_NIFTY1_2019-06-03_trade.png
+  - docs/journal/images/014_NIFTY1_2019-11-04_trade.png
+  - docs/journal/images/015_ICICIBANK_2018-11-06_trade.png
+  - docs/journal/images/016_ICICIBANK_2018-11-14_trade.png
+  - docs/journal/images/017_ICICIBANK_2018-12-17_trade.png
+  - docs/journal/images/018_ICICIBANK_2018-12-17_doubt.png
+  - docs/journal/images/019_ICICIBANK_2019-03-11_trade.png
+  - docs/journal/images/020_ICICIBANK_2019-03-11_doubt.png
+  - docs/journal/images/021_ICICIBANK_2019-03-11_trade.png
+  - docs/journal/images/022_ICICIBANK_2019-03-12_doubt.png
+  - docs/journal/images/023_ICICIBANK_2019-05-31_trade.png
+  - docs/journal/images/024_ICICIBANK_2019-06-25_trade.png
+  - docs/journal/images/025_ICICIBANK_2019-11-05_trade.png
+  - docs/journal/images/026_ICICIBANK_2019-12-03_trade.png
+  - docs/journal/images/027_ICICIBANK_2020-01-02_trade.png
+  - docs/journal/images/028_ICICIBANK_2020-01-24_trade.png
+  - docs/journal/images/029_ICICIBANK_2020-12-18_trade.png
+  - docs/journal/images/030_ICICIBANK_2020-12-18_doubt.png
+  - docs/journal/rules_audit.md
+  - docs/research/malkan_advanced_gfs.md
+  - docs/research/malkan_gfs_entry_exit.md
+  - docs/research/malkan_pro_gaps.md
+  - docs/research/malkan_rsi_divergence.md
+  - docs/results/gfs_forward_2026-12-25_2048/
+  - docs/results/gfs_malkan_check_2026-12-25_2040/
+  - docs/results/gfs_variants_2026-12-13_0350/
+  - docs/results/gfs_video_2026-12-26_1807/
+  - docs/strategies/gfs_playbook.md
+  - docs/strategies/gfs_validation_plan.md
+  - dormant_pages/README.md
+  - pages/5_RSI_divergence.py
+  - scripts/chartink_factors.py
+  - scripts/chartink_probe.py
+  - scripts/fetch_kite.py
+  - scripts/fetch_nse_corporate_actions.py
+  - scripts/gfs_forward.py
+  - scripts/gfs_malkan_check.py
+  - scripts/gfs_variants.py
+  - scripts/kite_login.py
+  - src/niftyta/data/kite_provider.py
+  - src/niftyta/indicators/candles.py
+  - src/niftyta/indicators/divergence.py
+  - src/niftyta/pipeline/divergence_scan.py
+  - src/niftyta/reporting/divergence_chart.py
+  - tests/test_candles.py
+  - tests/test_divergence.py
+  - tests/test_kite_provider.py
+strategy: gfs (video rules)
+parameters:
+  rsi_period: 14
+  htf_rsi_min: 60
+  htf_reading: completed
+  support: 40
+  near_support: 45
+  reset_rsi: 60
+  lookback: 60
+  alert_valid_bars: 2
+  min_rr: 3.0
+  trail_bars: 3
+  entries: value
+  exit_kind: video
+sensitivity_runs:
+- min_rr: 2.0
+  trail_bars: 3
+- min_rr: 2.0
+  trail_bars: 5
+- min_rr: 2.5
+  trail_bars: 3
+- min_rr: 2.5
+  trail_bars: 5
+- min_rr: 3.0
+  trail_bars: 3
+- min_rr: 3.0
+  trail_bars: 5
+- min_rr: 4.0
+  trail_bars: 3
+- min_rr: 4.0
+  trail_bars: 5
+data:
+  table: yfinance_prices_daily
+  stocks_tested: 451
+  from: '2018-02-01'
+  to: '2026-11-20'
+  min_bars: 250
+  cash_per_stock: 100000.0
+  account: each stock on its own, all-in, one trade at a time

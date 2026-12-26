@@ -15,3 +15,7 @@ reports/
 .DS_Store
 .vscode/
 logs/
+
+# Zerodha credentials and daily token
+.env
+data/kite_token.json

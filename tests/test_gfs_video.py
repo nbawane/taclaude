@@ -130,7 +130,7 @@ def test_advanced_entry_holds_57_to_63_and_both_entries_trade_in_the_tester():
     p = gfs.defaults()
     assert (p["entries"], p["exit_kind"]) == ("both", "weekly_60")
     f = tester.prepare(gfs, d, p)
-    s = setups(d)
+    s = setups(d, {"htf_reading": p["htf_reading"]})
     for t in np.flatnonzero(f["gfs_adv_signal"].to_numpy()):
         assert s.rsi_month[t] > 60 and s.rsi_week[t] > 60 and 57 <= f["gfs_adv_low"].iloc[t - 1] < 63
     res, _ = tester.run({"N": f}, PortfolioConfig(max_positions=1, max_position_pct=1.0), f.index[0], f.index[-1],
@@ -141,3 +141,17 @@ def test_advanced_entry_holds_57_to_63_and_both_entries_trade_in_the_tester():
     assert not any("traded" in n["text"] or "not filled" in n["text"] for n in notes["notes"])
     panes = mtf_chart.chart_data(gfs, f, p, res.trades, None, True, notes)
     mtf_chart.html(panes, "N", focus={"date": f.index[-100], "replay": True, "on": True})
+
+
+def test_live_reading_uses_the_forming_candle():
+    """htf_reading 'live' = RSI of the week and month still forming, as at each day's close: on a period's last day
+    it equals the completed value, and it never looks past the day."""
+    d = _stored_nifty()
+    live, done = setups(d, {"htf_reading": "live"}), setups(d)
+    month_end = ~d.index.to_period("M").duplicated(keep="last")
+    nxt = np.flatnonzero(month_end)[:-1] + 1                    # first day of the next month reads the completed one
+    ok = ~np.isnan(done.rsi_month[nxt])
+    assert np.allclose(live.rsi_month[np.flatnonzero(month_end)[:-1]][ok], done.rsi_month[nxt][ok])
+    cut = setups(d.iloc[:-30], {"htf_reading": "live"})          # no lookahead: same values with later days removed
+    assert np.allclose(cut.rsi_month, live.rsi_month[:-30], equal_nan=True)
+    assert np.allclose(cut.rsi_week, live.rsi_week[:-30], equal_nan=True)

@@ -1,0 +1,144 @@
+# GFS playbook: how to apply it (Vishal Malkan's rules)
+
+Written 2026-12-25 with the user: the aim is to master GFS as Malkan teaches it, not to invent variants. Sources:
+`gfs_spec.md` (lesson video), `docs/research/malkan_gfs_entry_exit.md`, `docs/research/malkan_advanced_gfs.md`.
+Anything not from Malkan is marked **(ours)**.
+
+## 1. The setups
+
+| Setup | Monthly RSI | Weekly RSI | Daily RSI | Alert candle |
+|---|---|---|---|---|
+| **GFS** (basic) | above 60 | above 60 | pulls back to about 40 (39–42) and holds | first green candle at the turn |
+| **Advanced GFS** | above 60 | above 60 | pulls back to about 60 and holds | first green candle at the turn |
+| **Add-on / re-entry** | above 60 | above 60 | rested at 60 (a red candle there), then crosses 60 again | the candle that crosses back |
+
+Not a GFS setup: daily RSI crossing 60 straight from the 40–60 range; daily below 40 (closing under it); monthly
+or weekly below 60.
+
+**Words we use:** the **alert candle** is the first green candle with daily RSI turning up (close above the previous
+close) once all conditions are met. The **confirmation** is a later day that trades above the alert candle's high:
+that is the entry. Example (journal 19–21): alert 11 Mar 2019 (H 362.04), confirmation and entry 12 Mar.
+
+## 2. Every evening (after the close): the checklist
+
+1. **Monthly RSI above 60?** Read it **live**: the month still forming, as at today's close (Malkan reads live
+   charts; decided 2026-12-26, journal 30). No → stop. Only just above (60–62) → **weaker**: a forming month can slip
+   back under 60 by its close, so be stricter on everything else.
+2. **Weekly RSI above 60?** Live too: the week still forming (on a Friday that is the completed week). No → stop.
+   60–62 → weaker, as above.
+3. **Daily RSI near 40 or near 60, holding?** It touched the level and did not close below it (39–42 for 40).
+4. **Today a green candle with RSI turning up?** That is the alert candle.
+5. **Mark three prices:**
+   - Entry = alert candle high (a little above it)
+   - Stop = alert candle low
+   - Target = RSI 60 point = the recent swing high (for advanced GFS: the recent high). The grey **Highs** lines on
+     the daily chart mark them.
+   - **No high above at all (a new high)?** → no target: follow "New-high trades" below instead of steps 6 and 3.
+6. **Reward ÷ risk = (target − entry) ÷ (entry − stop). At least 3?** No → skip, however good it looks.
+   Quick way, the **3R line**: 3R line = entry + 3 × (entry − stop). Any earlier high between the entry and the 3R line
+   → skip (advanced GFS: see "High in the way", tracked both ways). Clear space up to it → take. With the 📐 Position
+   tool: click the alert candle (its target starts at 3R) and look inside the green box for a grey Highs line.
+7. **Size:** shares = (capital × risk %) ÷ (entry − stop). Risk per trade **1% (ours)**, so ten losses in a row
+   cost about 10%.
+8. **Check events:** results, budget, election, RBI or Fed in the next days? Smaller size or skip.
+9. Place a **buy-stop order at the entry**, with the stop-loss attached. Valid 2 days; cancel if the alert candle's
+   low breaks first **(ours: 2 days)**.
+
+## 3. Managing the trade
+
+| Situation | Action |
+|---|---|
+| Price hits the stop | Exit. No widening, no averaging down. A new GFS signal later = new trade. |
+| New-high trade (no high above) | Stop, no target, trailing stop from +1R: see "New-high trades" below. |
+| 5–6 daily candles and nothing happens | Time stop: exit. |
+| Price reaches the target (RSI 60, swing high) | Book at least half there **(half: ours; Malkan books 35–50% in his divergence lesson)**. |
+| RSI goes past 60 | Trail the rest under the lowest low of the last 3 candles (3–5 allowed; pick one and keep it). |
+| Trade +5% in profit (stocks) | Switch to a 2- or 3-day-low trailing stop even before RSI 60. |
+| RSI rests at 60 with a red candle, then crosses 60 again | Re-entry / add-on (advanced). |
+| Big event ahead with a large open position | Reduce or exit. |
+
+Pick one trailing rule (3-candle low) and use only that until you have 30 trades with it. Changing rules
+trade by trade is the most common way to never learn a strategy.
+
+## New-high trades: stop, no target, trailing stop (decided 2026-12-26 with the user)
+
+A **new-high trade** is one where there is no earlier high above the entry (the alert candle is at or above the
+highest high so far, or price has just broken above it). No target can be set, so:
+
+1. **Entry:** buy-stop above the alert candle's high, as usual.
+2. **First stop:** the alert candle's low. Hit before +1R → exit, −1R.
+3. **Once the trade has reached +1R** (a high at or above entry + risk), the stop becomes a **trailing stop under the
+   lowest low of the last 3 completed candles**, only ever raised.
+4. **No target, no 1:3 check.** Instead: **risk ≤ 5% of the price** (ours). Stay in until the trailing stop is hit.
+
+Why the trail starts at +1R and not on the entry day (replaces the journal-16 version): on the 8 practice stocks
+(2018–2026, entry above the previous year's high, 87 trades, costs not included), trailing from +1R made 52% winners
+and +0.24R per trade; trailing from the entry day 31% and +0.11R. Today's Nifty 50 names, so flattered by
+survivorship.
+
+Also applies to the **breakout entry** in "High in the way" once it fills (it is then at a new high).
+
+## 4. Practice plan
+
+| Stage | What | Done when |
+|---|---|---|
+| A. Recognise | Bar replay on NIFTY1!, Nifty Bank and 5 liquid stocks. Each evening of the replay run the checklist and say "GFS / advanced / none, and why". I check every call against this playbook. | 50 calls, 90% match the rules |
+| B. Execute | Same replay, but write entry, stop, target (or the +1R level for a new-high trade), R:R and size before moving forward; manage exits by section 3. | 30 replay trades, every one with all prices written before the entry |
+| C. Paper | Live market, scanner each evening, orders on paper. | 2–3 months, 20+ trades |
+| D. Small real | Real money at 0.25–0.5% risk per trade. Raise only after 30 real trades. | — |
+
+Measure yourself on **rule-following**, not profit: a stopped-out trade that followed the rules is a good trade.
+Keep the journal (`docs/journal/`) and compare your average R with what Malkan says to expect (about 1 win in 2 at
+1:3, or even 1 in 3).
+
+## Setups at a new high: how the rule came about
+
+The current rule is "New-high trades" above; this is the record of the first version.
+
+When the alert candle is at or above the old high, there is no chart high above to use as the target, so the 1:3
+check cannot be done as written (first case: journal 16, ICICIBANK 13 Nov 2018).
+
+**Rule (B, the user's decision after journal 16): take it, with no fixed target, and trail the stop under the lowest
+low of the last 3 candles from the entry day.** The trail, not the first stop, limits the loss. Instead of 1:3: no
+resistance within 3× the risk above the entry, and risk ≤ 5% of the price (provisional, ours).
+
+Still tracked against A (skip such setups), to confirm with success rates: tag every such call "new high" in the
+journal and add a row here.
+
+| Journal | Stock, alert | A | B |
+|---|---|---|---|
+| 16 | ICICIBANK, 13 Nov 2018 | skip (0R) | out 19 Nov, −0.22R (held to the first stop: −1R) |
+| 25 | ICICIBANK, 6 Nov 2019 (entry 8 Nov 464.11) | skip (0R) | open on 18 Nov, trail 463.53, +0.75R so far |
+
+## High in the way (advanced GFS): both cases tracked (decided 2026-12-26 with the user)
+
+Advanced GFS has a shallow pullback, so an earlier high almost always sits inside the 3R line and the 1:3 rule skips
+nearly every setup (journals 15, 19, 21, 23, 24, 25). Malkan gives no target rule for advanced GFS. Until the numbers
+decide, every such call is logged with both outcomes:
+
+- **Skip:** the 1:3 rule as written (0R).
+- **Breakout entry (ours):** buy-stop just above the high that is in the way; stop stays at the alert low; risk
+  ≤ 5% of the price; the order lives 5 trading days and is cancelled if the alert low breaks first. Once filled it is
+  a new-high trade: no fixed target, 3-candle trail from +1R (the table below was worked out with the earlier
+  trail-from-entry version).
+
+GFS 40 keeps the 1:3 rule to the swing high (its deep pullback leaves room).
+
+| Journal | Alert | High in the way | Skip | Breakout entry |
+|---|---|---|---|---|
+| 15 | ICICIBANK 6 Nov 2018 | 348.33 | 0R | in 14 Nov 349.22 (risk 4.8%), out 19 Nov 345.68: −0.21R |
+| 19, 21 | ICICIBANK 11 Mar 2019 | 366.97 | 0R | in 12 Mar 366.98 (3.5%), out 22 Mar 375.24: +0.64R |
+| 23 | ICICIBANK 30 May 2019 | 420.21 | 0R (taken as called: −1R) | cancelled: alert low broke 31 May, 0R |
+| 24 | ICICIBANK 25 Jun 2019 | 420.21 | 0R | in 26 Jun 420.22 (3.3%), out 2 Jul 414.85: −0.38R |
+| 25 | ICICIBANK 4 Nov 2019 | 462.29 | 0R (taken as called 5 Nov 452.98 with the trail from +1R: +3.76R) | in 6 Nov 462.30 (3.9%), out 3 Dec 486.50 by the trail from +1R: +1.33R |
+
+## 5. What changes from how we have been replaying
+
+| Before | From now (Malkan) |
+|---|---|
+| Entry on a **close** above the setup high | **Buy-stop** above the alert candle high (fills during the day) |
+| Breakout when RSI crosses 60 from below | Not a setup. Only a re-cross after resting at 60 |
+| Exit when daily RSI closes below 55 | Target at RSI 60 / swing high, then 3-candle trail; new-high trades: no target, trail from +1R |
+| No R:R check | Skip below 1:3 (new-high trades: risk ≤ 5% instead) |
+| Weekly hugging 60 (precaution P1) | Not Malkan's; keep it only as a note in the journal |
+| Monthly and weekly RSI from the last **completed** candles | **Live**: the candles still forming, as at the day's close (60–62 = weaker). Both tracked: all stocks, video rules, completed 299 trades +0.04R PF 1.16 vs live 197 trades +0.18R PF 1.33 (runs gfs_video_2026-12-26_1807 / _1808) |

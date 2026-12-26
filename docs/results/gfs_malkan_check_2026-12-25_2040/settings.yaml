@@ -1,0 +1,73 @@
+run: gfs_malkan_check
+time: '2026-12-25T20:40:26'
+command: 'python scripts/gfs_malkan_check.py --label Bank Nifty: Malkan''s GFS entries
+  (40, 60, re-cross after pause) vs straight 60 cross and htf turn-on'
+code:
+  commit: 6b6e198
+  uncommitted_changes:
+  - gitignore
+  - config/strategies.yaml
+  - data/reference/corporate_actions.csv
+  - data/reference/corporate_actions_unexplained.csv
+  - docs/journal/README.md
+  - docs/journal/journal.csv
+  - docs/results/README.md
+  - docs/results/runs.csv
+  - docs/strategies/gfs_spec.md
+  - pages/1_MTF_SMA_strategy.py -> dormant_pages/1_MTF_SMA_strategy.py
+  - pages/2_Portfolio.py -> dormant_pages/2_Portfolio.py
+  - scripts/gfs_all.py
+  - src/niftyta/backtest/gfs_advanced.py
+  - src/niftyta/backtest/gfs_video.py
+  - src/niftyta/data/ca_parse.py
+  - src/niftyta/data/store.py
+  - src/niftyta/strategies/gfs.py
+  - tests/test_strategy_template.py
+  - data/reference/chartink_factors.csv
+  - data/reference/chartink_not_applied.csv
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - data/reference/corporate_actions_not_applied.csv
+  - data/reference/nse_corporate_actions/CF-CA-equities-ALL.csv
+  - docs/journal/images/008_Nifty_Bank_2019-03-11_trailing_stop.html
+  - docs/journal/images/008_Nifty_Bank_2019-03-11_trailing_stop.png
+  - docs/journal/images/009_Nifty_Bank_2019-04-18_trade.png
+  - docs/journal/images/010_Nifty_Bank_2019-04-22_doubt.png
+  - docs/journal/images/011_Nifty_Bank_2019-05-17_assumption.png
+  - docs/journal/images/012_Nifty_Bank_2019-05-24_doubt.png
+  - docs/journal/images/013_NIFTY1_2019-06-03_trade.png
+  - docs/journal/images/014_NIFTY1_2019-11-04_trade.png
+  - docs/journal/rules_audit.md
+  - docs/research/malkan_advanced_gfs.md
+  - docs/research/malkan_pro_gaps.md
+  - docs/research/malkan_rsi_divergence.md
+  - docs/results/gfs_malkan_check_2026-12-25_2040/
+  - docs/results/gfs_variants_2026-12-13_0350/
+  - dormant_pages/README.md
+  - pages/5_RSI_divergence.py
+  - scripts/chartink_factors.py
+  - scripts/chartink_probe.py
+  - scripts/fetch_kite.py
+  - scripts/fetch_nse_corporate_actions.py
+  - scripts/gfs_malkan_check.py
+  - scripts/gfs_variants.py
+  - scripts/kite_login.py
+  - src/niftyta/data/kite_provider.py
+  - src/niftyta/indicators/divergence.py
+  - src/niftyta/pipeline/divergence_scan.py
+  - src/niftyta/reporting/divergence_chart.py
+  - tests/test_divergence.py
+  - tests/test_kite_provider.py
+symbol: Nifty Bank
+variant:
+  support: 38
+  cross: true
+  on_close: false
+exits:
+- rsi_55
+- trail_3
+- weekly_60
+pause:
+  lookback: 10
+  floor: 55.0
+data: index_daily

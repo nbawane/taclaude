@@ -13,6 +13,7 @@ Kinds: doubt, assumption, trade, precaution.
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -103,6 +104,20 @@ Precautions that come out of these entries go to `docs/strategies/gfs_scenarios.
 {chr(10).join(rows)}""")
 
 
+def snap_file(image: str, slug: str, replay: pd.Timestamp) -> Path:
+    """--image PATH, or 'latest': the newest Snap picture in ~/Downloads for this symbol and replay day (named like
+    ICICIBANK_2020-12-18.png; the browser may add ' (1)'), else the newest for the symbol."""
+    if image != "latest":
+        return Path(image).expanduser()
+    down = Path.home() / "Downloads"
+    key = slug.replace("&", "_")
+    found = sorted(down.glob(f"{key}_{replay:%Y-%m-%d}*.png"), key=lambda p: p.stat().st_mtime) or \
+        sorted(down.glob(f"{key}_*.png"), key=lambda p: p.stat().st_mtime)
+    if not found:
+        raise SystemExit(f"no Snap picture for {slug} in {down}")
+    return found[-1]
+
+
 def add(a) -> None:
     IMAGES.mkdir(parents=True, exist_ok=True)
     log = pd.read_csv(LOG, dtype=str, keep_default_na=False) if LOG.exists() else pd.DataFrame()
@@ -111,7 +126,12 @@ def add(a) -> None:
     hover = pd.Timestamp(a.hover) if a.hover else None
     slug = a.symbol.replace("NSE:", "").replace("!", "").replace(" ", "_")
     image = f"{n:03d}_{slug}_{replay:%Y-%m-%d}_{a.kind}.png"
-    snapshot(a.symbol, a.strategy, replay, hover, a.layout, IMAGES / image)
+    if a.image:                                  # the user's own picture (the chart's Snap button) instead of a redraw
+        src = snap_file(a.image, slug, replay)
+        shutil.copy2(src, IMAGES / image)
+        print(f"picture: {src}")
+    else:
+        snapshot(a.symbol, a.strategy, replay, hover, a.layout, IMAGES / image)
     row = {"id": n, "logged": a.logged or date.today().isoformat(), "kind": a.kind, "symbol": a.symbol,
            "strategy": a.strategy, "replay_day": replay.date().isoformat(),
            "hover_day": hover.date().isoformat() if hover is not None else "", "note": a.note,
@@ -135,6 +155,7 @@ def main() -> None:
     x.add_argument("--outcome", default="")
     x.add_argument("--layout", default="horizontal", choices=list(mtf_chart.LAYOUTS))
     x.add_argument("--logged", default="")
+    x.add_argument("--image", default="", help="use this picture instead of a redraw; 'latest' = newest Snap in ~/Downloads")
     sub.add_parser("index")
     a = ap.parse_args()
     add(a) if a.cmd == "add" else write_index()

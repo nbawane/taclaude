@@ -43,6 +43,7 @@ def panes(names: list[str], instruments: list[dict[str, pd.DataFrame]], data_to:
                 faint = "rgba(38,166,154,0.45)" if up else "rgba(239,83,80,0.45)"
                 bar.update(color=faint, wickColor=faint)
                 pane["forming"] = {"time": bar["time"], "asof": mtf_chart._seconds(last)}
+            pane["patterns"] = mtf_chart.pattern_marks(frame[~frame["forming"].astype(bool)])   # completed only
             out.append(pane)
     return out
 

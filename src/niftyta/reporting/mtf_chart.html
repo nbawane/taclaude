@@ -50,6 +50,20 @@ body.grid.full .legend{height:34px}
 #learn .pause{background:#fff4e0;border-radius:4px;padding:0 4px}
 #learn .buy{color:#089981}#learn .sell{color:#c62828}
 body.full #learn{height:96px;flex:none}
+/* position tool (like TradingView's long position): drawn over a price chart */
+.price{position:relative}
+.pos{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.hilabs{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.hilab{position:absolute;padding:0 4px;border-radius:3px;background:rgba(120,123,134,0.85);color:#fff;font-size:10px;
+  line-height:14px;white-space:nowrap;pointer-events:auto;cursor:ew-resize;user-select:none;touch-action:none}
+.pos .box{position:absolute}
+.pos .box{box-sizing:border-box}
+.pos .win{background:rgba(0,150,136,0.28);border:1px solid #089981;border-bottom:none}
+.pos .loss{background:rgba(242,54,69,0.28);border:1px solid #f23645;border-top:none}
+.pos .lab{position:absolute;padding:2px 6px;border-radius:4px;color:#fff;font-size:11px;line-height:15px;white-space:nowrap;
+  box-shadow:0 1px 3px rgba(0,0,0,0.25)}
+.pos .lab.t{background:#089981}.pos .lab.s{background:#f23645}.pos .lab.e{background:#131722}
+#posClear[hidden]{display:none}
 </style>
 <script>/*LIBRARY*/</script></head>
 <body>
@@ -64,7 +78,13 @@ body.full #learn{height:96px;flex:none}
 <button id="rpPick" type="button" title="Show all data, then click a candle to restart from there">Pick on chart</button>
 <label id="rpPauseBox" title="Stop playing on every setup, so you decide before seeing what happens"><input id="rpPause" type="checkbox" checked> Pause at setups</label>
 <button id="rpExit" type="button">&#x2715; Exit replay</button><span id="rpNote"></span></span></div>
-<span id="note"></span><button id="full" type="button">&#x26F6; Full screen</button></div>
+<span id="note"></span>
+<button id="pos" type="button" title="Long position: click a candle (its high = entry, low = stop, target = 3R), then drag the lines">&#x1F4D0; Position</button>
+<button id="posClear" type="button" title="Remove the position" hidden>&#x2715; Position</button>
+<button id="snap" type="button" title="Picture of the charts (key S): copied to the clipboard to paste into Claude, and saved to Downloads">&#x1F4F7; Snap</button>
+<button id="highs" type="button" class="on" title="Mark the nearest unbroken swing highs above the price on the daily chart">Highs</button>
+<button id="pats" type="button" title="Candle patterns, click to cycle: off / key (strong bullish shapes at RSI 40 or 60 support, strong bearish ones when RSI is 70+) / all. Bullish below the candle (green), bearish above (red)">Patterns</button>
+<button id="full" type="button">&#x26F6; Full screen</button></div>
 <div id="learn" hidden></div>
 <div id="charts"><div id="top"></div><div id="bottom"></div></div>
 <script>
@@ -75,6 +95,20 @@ document.body.classList.add(DATA.layout);
 if (DATA.grid) document.body.classList.add("grid");
 const byRank = {};           // charts of one timeframe scroll and zoom together
 let active = null;           // the chart being scrolled or dragged
+// candle patterns (Patterns button): 0 off, 1 key (strong shapes at GFS support, bearish when RSI >= 70), 2 all
+const PAT = {on: false, mode: 0};
+
+// the strategy's markers plus, when switched on, candle-pattern markers; up to day T in replay (T undefined = all).
+// A pattern's `reveal` is the close of its last candle (week or month end), so nothing shows early.
+function setMarks(col, T) {
+  const known = m => T === undefined || (m.reveal || m.time) <= T;
+  const own = col.p.markers.filter(known);
+  const pats = PAT.on ? (col.p.patterns || []).filter(m => m.dir !== 0 && known(m) && (PAT.mode === 2 || m.key))
+    .map(m => ({time: m.time, position: m.position, shape: m.shape, color: m.color, text: m.text, size: 0.8})) : [];
+  if (!own.length && !pats.length && !col.marked) return;
+  col.marked = own.length + pats.length > 0;
+  col.candles.setMarkers(own.concat(pats).sort((a, b) => a.time - b.time));
+}
 
 const button = document.getElementById("full");
 button.addEventListener("click", () => {
@@ -117,7 +151,8 @@ DATA.panes.forEach((p, i) => {
     box.style.gridColumn = across + 1; box.style.gridRow = down + 1;
     document.getElementById("charts").appendChild(box);
   } else document.getElementById(isDaily ? "bottom" : "top").appendChild(box);
-  const col = {p: p, legend: box.querySelector(".legend"), charts: [], forming: p.forming};
+  const col = {p: p, legend: box.querySelector(".legend"), charts: [], forming: p.forming,
+               priceEl: box.querySelector(".price")};
 
   const price = make(box.querySelector(".price"), !hasSub);
   let shade = null;            // background tint per day, drawn first so it sits behind the candles
@@ -136,6 +171,7 @@ DATA.panes.forEach((p, i) => {
   col.checks = (p.checks || []).map(c => new Map(c.data.map(d => [d.time, d])));
   if (col.checks.length) box.querySelector(".legend").classList.add("checks");
   col.bars = new Map(p.candles.map(c => [c.time, c]));
+  col.pats = new Map((p.patterns || []).map(m => [m.time, m]));   // candle patterns by candle (legend)
   col.times = p.candles.map(c => c.time);
   const real = p.candles.filter(c => c.close !== undefined);   // blank rows only keep the dates aligned
   col.first = real.length ? real[0].time : undefined;
@@ -151,7 +187,7 @@ DATA.panes.forEach((p, i) => {
     col.sets.push({s: s, data: l.data, aligned: false});
   });
   col.candles = candles;
-  if (p.markers.length) candles.setMarkers(p.markers);
+  if (p.markers.length) { candles.setMarkers(p.markers); col.marked = true; }
   col.charts.push({chart: price, series: candles, value: t => col.bars.get(t) && col.bars.get(t).close});
   const linked = byRank[p.rank] = byRank[p.rank] || [];
   const link = (chart, el) => {
@@ -168,6 +204,7 @@ DATA.panes.forEach((p, i) => {
   col.panel = [];
   if (hasSub) {
     const sub = make(box.querySelector(".sub"), true);
+    if (p.rsi) sub.applyOptions({layout: {fontSize: 10}});     // smaller text on RSI panes (axis and value label)
     if (p.rsi) {
       const flat = level => p.candles.map(c => ({time: c.time, value: level}));
       const guide = (s, level) => { s.setData(flat(level));
@@ -176,7 +213,8 @@ DATA.panes.forEach((p, i) => {
       DATA.guides.forEach(g => guide(sub.addLineSeries(g.options), g.level));
     }
     p.panel.forEach((o, k) => {
-      const s = line(sub, o.color);
+      // the first line (RSI) shows its current value on the axis: the last candle shown, forming ones included
+      const s = line(sub, o.color, k === 0 && p.rsi ? {lastValueVisible: true} : undefined);
       s.setData(o.data);
       const x = {o: o, v: lookup(o.data)};
       col.panel.push(x);
@@ -221,6 +259,9 @@ function legend(col, t) {
   let b = col.overlays.concat(col.panel).map(x => span(x.o.label + " " + (x.v.has(t) ? x.v.get(t) : "-"),
                                                        x.v.has(t) ? tint(x, x.v.get(t)) : x.o.color));
   b = b.concat(col.used.map(x => span(x.label + " " + (x.v.has(t) ? x.v.get(t) : "-"), "#555")));
+  const pat = PAT.on && col.pats.get(t);
+  if (pat && (col.T === undefined || pat.reveal <= col.T))   // in replay, only patterns already complete
+    b.push(span("Pattern: " + pat.name + (pat.also ? " (also " + pat.also + ")" : ""), pat.color));
   let c = "";
   if (col.checks.length) {
     c = "<br>" + col.checks.map(m => {
@@ -325,15 +366,134 @@ function show(T) {                      // T = undefined shows everything
       if (x.kind === "candle") shown = d;
       if (x.legend) x.legend.v = lookup(d);
     });
-    if (col.p.markers.length) col.candles.setMarkers(T === undefined ? col.p.markers : col.p.markers.filter(m => (m.reveal || m.time) <= T));
+    col.T = T;
+    setMarks(col, T);
     col.bars = new Map(shown.map(c => [c.time, c]));
     const real = shown.filter(c => c.close !== undefined);
     col.last = real.length ? real[real.length - 1].time : undefined;
     col.forming = T === undefined ? col.p.forming : (f && !f.blank && !f.done ? {time: f.time, asof: f.asof} : null);
     if (T !== undefined) toEnd(col, n + (f ? 1 : 0));
+    highs(col, n);
   });
   rest();
 }
+
+// ---------- recent highs: the nearest unbroken swing highs above the last close (daily charts) ----------
+// A swing high has K lower highs on each side, so it is known K days later; the highest high so far is always a
+// candidate. A high that price has since traded above is dropped. Only candles shown so far are used.
+const HI = {on: true, k: 5, n: 3};
+function highs(col, n) {
+  if (col.p.rank !== 0) return;
+  col.hiN = n;
+  (col.hiLines || []).forEach(l => col.candles.removePriceLine(l));
+  col.hiLines = [];
+  if (col.hiEl) col.hiEl.innerHTML = "";
+  if (!HI.on) return;
+  const c = col.p.candles, k = HI.k;
+  let last = n - 1;
+  while (last >= 0 && c[last].close === undefined) last--;
+  if (last < 0) return;
+  const close = c[last].close, found = [];
+  let top = -Infinity, topI = -1;
+  for (let i = 0; i <= last; i++) {               // highest high so far, and swing highs confirmed by day `last`
+    if (c[i].high === undefined) continue;
+    if (c[i].high > top) { top = c[i].high; topI = i; }
+    if (i < k || i + k > last) continue;
+    let ok = true;
+    for (let j = i - k; j <= i + k && ok; j++) if (j !== i && c[j].high !== undefined && c[j].high >= c[i].high) ok = false;
+    if (ok) found.push(i);
+  }
+  if (!found.includes(topI)) found.push(topI);
+  const after = new Array(last + 2).fill(-Infinity);  // highest high after each candle, up to `last`
+  for (let i = last; i >= 0; i--) after[i] = Math.max(after[i + 1], c[i].high === undefined ? -Infinity : c[i].high);
+  const keep = found.filter(i => c[i].high > close && after[i + 1] <= c[i].high)
+                    .sort((a, b) => c[a].high - c[b].high).slice(0, HI.n);
+  keep.forEach(i => {
+    col.hiLines.push(col.candles.createPriceLine({price: c[i].high, color: "#787b86", lineWidth: 1,
+      lineStyle: LC.LineStyle.Dashed, axisLabelVisible: true, title: ""}));
+    const s = document.createElement("span");
+    s.className = "hilab"; s.textContent = (i === topI ? "Top " : "High ") + day(c[i].time).replace(/ \d{4}$/, "");
+    s.dataset.price = c[i].high; s.dataset.key = c[i].time; s.title = "Drag sideways to move; double-click to reset";
+    hiBox(col).appendChild(s);
+  });
+  placeHighs();
+}
+// the labels go in the nearest empty space along their line (right to left), clear of candles and their markers
+function hiBox(col) {
+  if (!col.hiEl) {
+    col.hiEl = document.createElement("div"); col.hiEl.className = "hilabs"; col.priceEl.appendChild(col.hiEl);
+    col.charts[0].chart.timeScale().subscribeVisibleLogicalRangeChange(placeHighs);
+  }
+  return col.hiEl;
+}
+let hiFrame = 0;
+function placeHighs() {
+  clearTimeout(hiFrame);
+  hiFrame = setTimeout(() => columns.forEach(placeCol), 40);     // after the chart has redrawn
+}
+function placeCol(col) {
+  if (!col.hiEl) return;
+  const ch = col.charts[0].chart, s = col.candles, ts = ch.timeScale();
+  const W = col.priceEl.clientWidth - ch.priceScale("right").width(), half = ts.options().barSpacing / 2 + 2;
+  const boxes = [];                     // candles on screen, with room for the marker text above and below
+  col.bars.forEach(b => {
+    if (b.close === undefined) return;
+    const x = ts.timeToCoordinate(b.time);
+    if (x === null || x < -half || x > W + half) return;
+    const yh = s.priceToCoordinate(b.high), yl = s.priceToCoordinate(b.low);
+    if (yh !== null && yl !== null) boxes.push({l: x - half, r: x + half, t: yh - 30, b: yl + 30});
+  });
+  col.hiEl.querySelectorAll(".hilab").forEach(el => {
+    const y = s.priceToCoordinate(Number(el.dataset.price));
+    if (y === null) { el.style.display = "none"; return; }
+    el.style.display = "";
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const fit = top => {                 // rightmost x where [x, x + w] x [top, top + h] touches no candle box
+      const hit = boxes.filter(q => q.b > top && q.t < top + h);
+      const xs = [W - w - 4].concat(hit.map(q => q.l - w - 2)).filter(x => x >= 2).sort((a, b) => b - a);
+      return xs.find(x => !hit.some(q => q.l < x + w && q.r > x));
+    };
+    const moved = HI.moved.get(el.dataset.key);          // placed by hand: keep its x, stay just above the line
+    let top = y - h - 1, x = moved === undefined ? fit(top) : Math.max(2, Math.min(moved, W - w - 4));
+    if (x === undefined) { top = y + 1; x = fit(top); }
+    if (x === undefined) { top = y - h - 1; x = 2; }
+    if (top < 0) top = y + 1;
+    Object.assign(el.style, {left: x + "px", top: top + "px"});
+  });
+}
+window.addEventListener("resize", placeHighs);
+// drag a label sideways (it stays on its line); double-click puts it back to the automatic place
+HI.moved = new Map();
+let hiDrag = null;
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest && e.target.closest(".hilab");
+  if (!el) return;
+  hiDrag = {el: el, x0: e.clientX, left0: parseFloat(el.style.left) || 0};
+  e.preventDefault(); e.stopPropagation();
+}, true);
+window.addEventListener("pointermove", e => {
+  if (!hiDrag) return;
+  const x = hiDrag.left0 + e.clientX - hiDrag.x0;
+  hiDrag.el.style.left = x + "px"; HI.moved.set(hiDrag.el.dataset.key, x); e.preventDefault();
+});
+window.addEventListener("pointerup", () => { if (hiDrag) { hiDrag = null; placeHighs(); } });
+document.addEventListener("dblclick", e => {
+  const el = e.target.closest && e.target.closest(".hilab");
+  if (el) { HI.moved.delete(el.dataset.key); placeHighs(); }
+});
+columns.forEach(col => highs(col, col.times.length));
+document.getElementById("pats").addEventListener("click", () => {
+  PAT.mode = (PAT.mode + 1) % 3; PAT.on = PAT.mode > 0;
+  const btn = document.getElementById("pats");
+  btn.classList.toggle("on", PAT.on);
+  btn.textContent = ["Patterns", "Patterns: key", "Patterns: all"][PAT.mode];
+  columns.forEach(col => setMarks(col, col.T));
+  rest();
+});
+document.getElementById("highs").addEventListener("click", () => {
+  HI.on = !HI.on; document.getElementById("highs").classList.toggle("on", HI.on);
+  columns.forEach(col => highs(col, col.hiN === undefined ? col.times.length : col.hiN));
+});
 
 // ---------- learning mode: a commentary of each replay day ----------
 const NOTES = (columns.find(c => c.p.rank === 0) || {p: {}}).p.notes || [];
@@ -409,8 +569,134 @@ $("rpDate").addEventListener("change", e => {
   if (!e.target.value) return;
   stop(); go(lower(days, Date.parse(e.target.value) / 1000 + 1) - 1);
 });
+// ---------- position tool: entry, stop and target with points, % and reward-to-risk ----------
+// Placed on a candle (high = entry, low = stop, target = 3R), lines dragged to adjust. In replay, the status uses only
+// the candles shown so far: waiting for the buy-stop, in the trade, target hit or stop hit (stop first on one candle).
+const POS = {armed: false, consumed: false, p: null, drag: null};
+const fmt = v => v.toFixed(2);
+const pct = (v, e) => (v >= e ? "+" : "") + ((v / e - 1) * 100).toFixed(2) + "%";
+function posStatus(p) {
+  const col = p.col, risk = p.entry - p.stop;
+  let fill = null, last = null;
+  for (const t of col.times) {
+    if (t <= p.t0) continue;
+    const b = col.bars.get(t);
+    if (!b || b.close === undefined) continue;
+    last = b;
+    if (fill === null) {
+      if (b.high < p.entry) continue;
+      fill = {t: t, px: Math.max(b.open, p.entry)};
+    }
+    const r = x => ((x - fill.px) / risk).toFixed(2) + "R";
+    if (b.low <= p.stop) { const x = Math.min(b.open, p.stop); return "Stop hit " + day(t) + " at " + fmt(x) + " (" + r(x) + ")"; }
+    if (b.high >= p.target) { const x = Math.max(b.open, p.target); return "Target hit " + day(t) + " at " + fmt(x) + " (+" + r(x) + ")"; }
+  }
+  if (fill === null) return "Waiting: buy above " + fmt(p.entry);
+  const r = (last.close - fill.px) / risk;
+  return "In trade since " + day(fill.t) + " at " + fmt(fill.px) + ", now " + fmt(last.close) + " (" + (r >= 0 ? "+" : "") +
+    r.toFixed(2) + "R)";
+}
+function posDraw() {
+  const p = POS.p;
+  if (!p) return;
+  const ch = p.col.charts[0].chart, s = p.col.candles, ts = ch.timeScale();
+  const x0 = ts.timeToCoordinate(p.t0), yT = s.priceToCoordinate(p.target), yE = s.priceToCoordinate(p.entry),
+        yS = s.priceToCoordinate(p.stop);
+  p.el.style.display = (x0 === null || yE === null) ? "none" : "";
+  if (x0 === null || yE === null) return;
+  // plot width (timeScale().width() is 0 when the time axis is hidden); the box is at least 220 px wide, since in
+  // replay the alert candle is the last bar, right at the edge
+  const W = p.el.clientWidth - ch.priceScale("right").width();
+  const left = Math.max(0, Math.min(x0, W - 220)), w = Math.max(0, W - left);
+  const place = (el, top, h) => Object.assign(el.style, {left: left + "px", width: w + "px", top: top + "px", height: h + "px"});
+  place(p.win, yT, yE - yT); place(p.loss, yE, yS - yE);
+  const risk = p.entry - p.stop, reward = p.target - p.entry;
+  p.labT.textContent = "Target " + fmt(p.target) + "  +" + fmt(reward) + " (" + pct(p.target, p.entry) + ")";
+  p.labS.textContent = "Stop " + fmt(p.stop) + "  -" + fmt(risk) + " (" + pct(p.stop, p.entry) + ")";
+  p.labE.innerHTML = "Entry " + fmt(p.entry) + " &nbsp;<b>R:R " + (reward / risk).toFixed(2) + "</b><br>" + esc(posStatus(p));
+  // target above the box, stop below it, entry on its line; kept inside the plot area
+  const lab = (el, y) => {
+    const x = Math.max(2, Math.min(left + 4, W - el.offsetWidth - 4));
+    const top = Math.max(2, Math.min(y, p.el.clientHeight - 30 - el.offsetHeight));
+    Object.assign(el.style, {left: x + "px", top: top + "px"});
+  };
+  lab(p.labT, yT - 21); lab(p.labE, yE - 17); lab(p.labS, yS + 2);
+  p.lines.target.applyOptions({price: p.target}); p.lines.entry.applyOptions({price: p.entry});
+  p.lines.stop.applyOptions({price: p.stop});
+}
+function posLoop() { if (!POS.p) return; posDraw(); requestAnimationFrame(posLoop); }
+function posClear() {
+  const p = POS.p;
+  if (!p) return;
+  Object.values(p.lines).forEach(l => p.col.candles.removePriceLine(l));
+  p.el.remove(); POS.p = null; $("posClear").hidden = true;
+}
+function posPlace(col, t) {
+  const b = col.bars.get(t);
+  if (!b || b.close === undefined) return;
+  posClear();
+  let entry = b.high, stop = b.low;
+  if (entry - stop <= 0) { entry = b.close * 1.01; stop = b.close * 0.99; }
+  const el = document.createElement("div"); el.className = "pos";
+  const div = cls => { const d = document.createElement("div"); d.className = cls; el.appendChild(d); return d; };
+  const line = (price, color) => col.candles.createPriceLine({price: price, color: color, lineWidth: 1,
+    lineStyle: LC.LineStyle.Solid, axisLabelVisible: true, title: ""});
+  const p = POS.p = {col: col, t0: t, entry: entry, stop: stop, target: entry + 3 * (entry - stop), el: el,
+    win: div("box win"), loss: div("box loss"), labT: div("lab t"), labE: div("lab e"), labS: div("lab s")};
+  p.lines = {target: line(p.target, "#089981"), entry: line(entry, "#131722"), stop: line(stop, "#f23645")};
+  col.priceEl.appendChild(el);
+  $("posClear").hidden = false;
+  posLoop();
+}
+$("pos").addEventListener("click", () => {
+  POS.armed = !POS.armed; $("pos").classList.toggle("on", POS.armed);
+  $("note").textContent = POS.armed ? "Click the alert candle on a price chart" : "";
+});
+$("posClear").addEventListener("click", posClear);
+columns.forEach(col => col.charts[0].chart.subscribeClick(param => {
+  if (!POS.armed || param.time === undefined) return;
+  POS.armed = false; POS.consumed = true; $("pos").classList.remove("on"); $("note").textContent = "";
+  posPlace(col, param.time);
+}));
+// dragging a line: catch the press before the chart does, so the chart does not scroll
+const nearest = (col, y) => {
+  const p = POS.p;
+  if (!p || p.col !== col) return null;
+  let best = null, d = 7;
+  ["target", "entry", "stop"].forEach(k => {
+    const yk = col.candles.priceToCoordinate(p[k]);
+    if (yk !== null && Math.abs(yk - y) < d) { d = Math.abs(yk - y); best = k; }
+  });
+  return best;
+};
+columns.forEach(col => {
+  const el = col.priceEl, y = e => (e.touches ? e.touches[0].clientY : e.clientY) - el.getBoundingClientRect().top;
+  const press = e => {
+    const k = nearest(col, y(e));
+    if (!k) return;
+    POS.drag = {col: col, key: k, y: y}; e.preventDefault(); e.stopPropagation();
+  };
+  ["pointerdown", "mousedown", "touchstart"].forEach(n => el.addEventListener(n, press, {capture: true, passive: false}));
+  el.addEventListener("pointermove", e => { if (!POS.drag) el.style.cursor = nearest(col, y(e)) ? "ns-resize" : ""; });
+});
+const move = e => {
+  const d = POS.drag, p = POS.p;
+  if (!d || !p) return;
+  const v = d.col.candles.coordinateToPrice(d.y(e));
+  if (v === null) return;
+  const gap = Math.max(p.entry * 0.0005, 0.01);
+  if (d.key === "target") p.target = Math.max(v, p.entry + gap);
+  else if (d.key === "stop") p.stop = Math.min(v, p.entry - gap);
+  else p.entry = Math.min(Math.max(v, p.stop + gap), p.target - gap);
+  posDraw(); e.preventDefault();
+};
+window.addEventListener("pointermove", move, {passive: false});
+window.addEventListener("touchmove", move, {passive: false});
+["pointerup", "touchend", "pointercancel"].forEach(n => window.addEventListener(n, () => { POS.drag = null; }));
+
 // picking: a daily candle starts on that day; a week or month starts just before that candle began
 columns.forEach(col => col.charts.forEach(c => c.chart.subscribeClick(param => {
+  if (POS.consumed) { POS.consumed = false; return; }
   if (!R.on || !R.picking || param.time === undefined) return;
   let T = param.time;
   if (col.p.rank > 0) { const n = lower(col.times, T); T = n > 0 ? col.times[n - 1] : days[0]; }
@@ -429,6 +715,41 @@ if (DATA.focus) {
     rest();
   }
 }
+// ---------- snapshot: the whole page as a PNG, to the clipboard (paste into Claude) and to Downloads ----------
+// html2canvas draws the page including the chart canvases and the HTML overlays (Highs labels, Position boxes).
+function loadShot() {
+  if (window.html2canvas) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+    s.onload = ok; s.onerror = () => fail(new Error("could not load html2canvas (offline?)"));
+    document.head.appendChild(s);
+  });
+}
+async function snap() {
+  const note = $("note"), when = R.on && !R.picking ? days[R.i] : days[days.length - 1];
+  const name = (DATA.title || "chart").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") + "_" + iso(when) + ".png";
+  note.textContent = "Taking the picture...";
+  try {
+    await loadShot();
+    const canvas = await html2canvas(document.body, {backgroundColor: "#ffffff", scale: 1.5, logging: false,
+                                                     windowWidth: document.documentElement.scrollWidth});
+    const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+    let copied = false;
+    try { await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]); copied = true; } catch (err) {}
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    note.textContent = (copied ? "Copied (paste with ⌘V) and saved " : "Saved ") + name + " to Downloads";
+  } catch (err) { note.textContent = "Snapshot failed: " + err.message; }
+  setTimeout(() => { if (note.textContent.indexOf(name) >= 0) note.textContent = ""; }, 6000);
+}
+$("snap").addEventListener("click", snap);
+document.addEventListener("keydown", e => {
+  if ((e.key === "s" || e.key === "S") && !e.metaKey && !e.ctrlKey && !e.altKey &&
+      e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT") { snap(); e.preventDefault(); }
+});
+
 document.addEventListener("keydown", e => {
   if (!R.on || e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
   if (e.key === "ArrowRight") { stop(); go(R.i + 1); e.preventDefault(); }

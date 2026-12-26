@@ -1,0 +1,55 @@
+run: gfs_variants
+time: '2026-12-13T03:50:34'
+command: python scripts/gfs_variants.py --label 38 floor, 40 cross, Friday fix, breakout
+  entry, profit locks
+code:
+  commit: 614f1ce
+  uncommitted_changes:
+  - onfig/strategies.yaml
+  - docs/journal/README.md
+  - docs/journal/journal.csv
+  - docs/strategies/gfs_spec.md
+  - scripts/gfs_all.py
+  - src/niftyta/backtest/gfs_advanced.py
+  - src/niftyta/backtest/gfs_video.py
+  - src/niftyta/strategies/gfs.py
+  - tests/test_strategy_template.py
+  - docs/journal/images/008_Nifty_Bank_2019-03-11_trailing_stop.html
+  - docs/journal/images/008_Nifty_Bank_2019-03-11_trailing_stop.png
+  - docs/journal/images/009_Nifty_Bank_2019-04-18_trade.png
+  - docs/journal/images/010_Nifty_Bank_2019-04-22_doubt.png
+  - docs/journal/images/011_Nifty_Bank_2019-05-17_assumption.png
+  - docs/results/gfs_variants_2026-12-13_0350/
+  - scripts/gfs_variants.py
+variants:
+  A_baseline:
+    support: 40
+    cross: false
+    on_close: false
+  B_floor_38:
+    support: 38
+    cross: false
+    on_close: false
+  C_cross_40:
+    support: 40
+    cross: true
+    on_close: false
+  D_friday:
+    support: 40
+    cross: false
+    on_close: true
+  E_all_three:
+    support: 38
+    cross: true
+    on_close: true
+exits:
+- trail_3
+- trail_5
+- rsi_55
+- rsi_40
+- weekly_60
+- target_2R
+- lock2R_weekly_60
+- lock2R_rsi_55
+- trail3_after_1R
+data: yfinance_prices_daily (adjusted), index_daily, nse_futures_daily

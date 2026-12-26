@@ -27,7 +27,7 @@ def classify(purpose: str) -> tuple[str, float | None, str]:
         a, b = int(m.group(1)), int(m.group(2))
         return "bonus", b / (a + b), f"{a} new for every {b} held"
     if "split" in low or "sub-division" in low or "sub division" in low:
-        m = re.search(r"from\s+rs\.?\s*([\d.]+).*?to\s+rs\.?\s*([\d.]+)", low)
+        m = re.search(r"from\s+rs?e?\.?\s*([\d.]+).*?to\s+rs?e?\.?\s*([\d.]+)", low)
         if m:
             old, new = float(m.group(1)), float(m.group(2))
             return "split", new / old, f"face value {old:g} -> {new:g}"

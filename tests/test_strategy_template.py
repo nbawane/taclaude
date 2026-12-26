@@ -59,7 +59,7 @@ def test_buy_and_hold_and_warnings():
 @pytest.mark.parametrize("exit_mode", ["A", "B"])
 def test_gfs_in_the_tester_matches_its_own_simulator(exit_mode):
     s = STRATEGIES["gfs"]
-    params = {**s.defaults(), "entries": "value", "exit_kind": "video", "exit_mode": exit_mode, "htf_rsi_min": 50,
+    params = {**s.defaults(), "entries": "value", "exit_kind": "video", "support": 40, "exit_mode": exit_mode, "htf_rsi_min": 50,
               "pullback_high": 55}
     f = tester.prepare(s, raw(n=1500), params)
     f_all = f.loc[f.index[f["ready"]][0]:]
@@ -76,11 +76,12 @@ def test_gfs_in_the_tester_matches_its_own_simulator(exit_mode):
 def test_higher_timeframe_charts_show_the_values_the_rules_use(key):
     s = STRATEGIES[key]
     f = tester.prepare(s, raw(n=1500), s.defaults())
+    live = s.defaults().get("htf_reading") == "live"     # GFS reads the forming candle: final value on its last day
     for tf in s.timeframes:
         view = tester.timeframe_view(f, tf, s.defaults())
         for label, value in view[tf.column].dropna().iloc[-5:-1].items():
-            nxt = f.index[f.index > label][0]          # first day the completed candle is used
-            assert f.loc[nxt, tf.column] == pytest.approx(value)
+            day = f.index[f.index <= label][-1] if live else f.index[f.index > label][0]
+            assert f.loc[day, tf.column] == pytest.approx(value)
 
 
 @pytest.mark.parametrize("key", ["gfs", "sma_mtf"])

@@ -36,8 +36,11 @@ bbands_video:
 # GFS as taught in the video lesson. Source of truth: docs/strategies/gfs_spec.md. Code: backtest/gfs_video.py
 gfs_video:
   rsi_period: 14
-  htf_rsi_min: 60       # monthly and weekly RSI (last completed candle) must be above this
-  support: 40           # daily RSI must not close below this during the pullback
+  htf_rsi_min: 60       # monthly and weekly RSI must be above this
+  htf_reading: live     # live = the week and month still forming, as at each day's close (Malkan reads live charts;
+                        # agreed with the user 2026-12-26); completed = the last completed week and month
+  support: 38           # daily RSI must not close below this during the pullback (video: 40; set to 38 with the
+                        # user on 2026-12-13 after Nifty Bank 17 May 2019, where RSI dipped to 38.2 and turned)
   near_support: 45      # ...and must come down to this level or lower ("near 40")
   reset_rsi: 60         # the pullback starts on the last day daily RSI closed at or above this
   lookback: 60          # days to look back for that start

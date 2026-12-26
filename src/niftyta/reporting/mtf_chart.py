@@ -10,7 +10,9 @@ from pathlib import Path
 import lightweight_charts
 import pandas as pd
 import streamlit as st
+import talib
 
+from ..indicators import candles as candle_patterns
 from ..pipeline import tester
 from ..strategies import Strategy
 from . import replay, rsi_guides
@@ -63,6 +65,42 @@ def _pane(rule: str, title: str, bars: pd.DataFrame, overlays, panel, months: in
     }
 
 
+PATTERN_COLOR = {1: "#089981", -1: "#f23645", 0: "#787b86"}
+# "Key" patterns (the Patterns button's middle setting): strong shapes, in a place that matters for GFS.
+KEY_BULL = {"kicker", "engulfing", "morning_star", "hammer", "pro_gap_up", "bull_sash"}
+KEY_BEAR = {"kicker", "engulfing", "evening_star", "shooting_star", "pro_gap_down"}
+
+
+def _key(pattern: str, direction: int, rsi: float) -> bool:
+    """Bullish: at GFS support, RSI near 40 (<= 47) or near 60 (55-65). Bearish: RSI stretched (>= 70), a warning
+    while in a trade. RSI of the same timeframe, at that candle's close."""
+    if rsi != rsi:                                     # NaN: not enough history
+        return False
+    if direction > 0:
+        return pattern in KEY_BULL and (rsi <= 47 or 55 <= rsi <= 65)
+    if direction < 0:
+        return pattern in KEY_BEAR and rsi >= 70
+    return False
+
+
+def pattern_marks(bars: pd.DataFrame) -> list[dict]:
+    """Candle patterns for the chart page: one entry per candle (its strongest pattern). bars must hold completed
+    candles only (no forming week or month), so a pattern is never shown before its last candle has closed; `reveal`
+    is that candle's date (for weeks and months, the period end). dir 0 (doji) goes to the legend only; weak
+    patterns (harami, dragonfly, gravestone) get an arrow without text, their name is in the hover legend.
+    `key` marks the few shown with Patterns set to "Key" (see _key)."""
+    p = candle_patterns.strongest(bars)
+    b = bars.dropna(subset=["close"])
+    rsi = pd.Series(talib.RSI(b["close"].to_numpy(float), 14), index=b.index) if len(b) else pd.Series(dtype=float)
+    return [{"time": _seconds(r.time), "reveal": _seconds(r.time), "dir": int(r.direction), "name": r.name,
+             "also": r.also, "text": r.label if r.rank > 1 else "",       # weak ones (harami, dojis): arrow only
+             "key": _key(r.pattern, int(r.direction), float(rsi.get(r.time, float("nan")))),
+             "color": PATTERN_COLOR[int(r.direction)],
+             "position": "belowBar" if r.direction > 0 else "aboveBar",
+             "shape": "arrowUp" if r.direction > 0 else "arrowDown"}
+            for r in p.itertuples()]
+
+
 def chart_data(strategy: Strategy, frame: pd.DataFrame, params: dict, trades: pd.DataFrame, open_trade=None,
                levels: bool = False, annotations: dict | None = None) -> list[dict]:
     """frame: a prepared daily frame (tester.prepare). Returns the panes, longest timeframe first, daily last.
@@ -80,8 +118,10 @@ def chart_data(strategy: Strategy, frame: pd.DataFrame, params: dict, trades: pd
             faint = "rgba(38,166,154,0.45)" if up else "rgba(239,83,80,0.45)"
             pane["candles"][-1].update(color=faint, wickColor=faint)
             pane["forming"] = {"time": pane["candles"][-1]["time"], "asof": _seconds(frame.index.max())}
+        pane["patterns"] = pattern_marks(view[~view["forming"]] if len(view) else view)   # completed candles only
         panes.append(pane)
     daily = _pane("1D", "Daily", frame, strategy.overlays, strategy.panel, 12, strategy.rsi_panel)
+    daily["patterns"] = pattern_marks(frame)
     marks = trade_markers(trades, open_trade) + list((annotations or {}).get("markers", []))
     daily["markers"] = [{"time": _seconds(m["time"]), "position": m["position"] + "Bar",
                          "shape": m["shape"].replace("_u", "U").replace("_d", "D"), "color": m["color"],
