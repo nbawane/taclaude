@@ -32,7 +32,7 @@ The video leaves some points open. These are the choices in `src/niftyta/backtes
 | --- | --- | --- |
 | Which monthly and weekly candle | **Live** (default since 2026-12-26): the candle still forming, as it stood at the day's close. Setting `htf_reading: completed` uses the last completed candle before the day instead | Malkan reads live charts ("monthly hasn't gone above 60 yet, but we're still mid-month", ID0hqTTYNgw 1:36; his Chartink scans use the forming candle). No look-ahead either way: only data up to that close. Research: docs/research/malkan_advanced_gfs.md. |
 | Where the pullback starts | The last day daily RSI closed at or above 60, within the last 60 days | Rule 3 describes a fall from the strong zone back to 40 |
-| "Holds at 40" | From that day to the signal, daily RSI never closes below 40, and its lowest close is 45 or less | Rules 3 and 4. "Near 40" needs a number; 45 is the setting. |
+| "Holds at 40" | From that day to the signal, daily RSI never closes below 40, and its lowest close is 43 or less | Rules 3 and 4. "Near 40" needs a number: 43 (the user, 2026-12-28; was 45). |
 | First green candle | Close above open, daily RSI higher than the day before, and no earlier such candle since the pullback's RSI low | Rule 5. One signal per pullback. |
 | Entry order | Buy stop at the signal candle's high, live for the next 2 days, cancelled if the signal candle's low breaks first. If the day opens above the stop, the fill is at the open. | Rule 6. The video gives no expiry; 2 days is carried over from the parked spec. |
 | Target price | The highest high from the start of the pullback to the signal candle (the swing high) | Rule 7 |
@@ -65,10 +65,11 @@ video ("Powerful GFS, RSI Strategies", `nb19-CpMSLk`, 8:20–11:40) says a stron
 | | Value buy (basic GFS) | Advanced GFS |
 | --- | --- | --- |
 | Monthly and weekly RSI | above 60 (live, the candles still forming) | same |
-| Daily pullback | from the last close at or above 60, falls to 45 or lower, never closes below **38** (video: 40; Malkan's other video allows 39–42; 38 chosen with the user after Nifty Bank, 17 May 2019) | from the last close at or above 63, lowest RSI between **57 and 63**, never closes below 57 |
+| Daily pullback | from the last close at or above 60, falls to **43** or lower (was 45), never closes below **38** (video: 40; Malkan's other video allows 39–42; 38 chosen with the user after Nifty Bank, 17 May 2019) | from the last close at or above 63, lowest RSI between **57 and 63**, never closes below 57 |
 | Signal | first green candle with daily RSI up | same (it may close back above 63) |
 | Also (40 cross) | daily RSI dips under 40, never below 38, then closes back above 40 on a green candle: that candle is the signal (added with the user, Nifty Bank May 2019) | — |
 | Entry, first stop | buy stop above the signal high (2 days, cancelled if its low breaks), stop below its low | same |
+| Re-alert | if that order dies (cancelled, expired or stopped out), the next green candle with RSI up in the same pullback is a new signal with its own levels (setting `realert`, on; added with the user 2026-12-28) | — (not yet) |
 
 Code: `backtest/gfs_advanced.py` (`advanced_signals`, exit comparison). First exit comparison: `scripts/gfs_exits.py`,
 saved in `docs/results/gfs_exits_*`. In the Strategy tester (GFS): **Entries** (both, value only, advanced only) and **Exit** (default: hold until weekly RSI drops below 60; the video's own exit is the last choice and uses value entries only). Charts mark GFS 40 and GFS 60 signals, and the replay commentary explains each one.

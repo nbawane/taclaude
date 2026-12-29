@@ -44,6 +44,15 @@ body.grid.full .legend{height:34px}
 #learn{box-sizing:border-box;height:122px;margin:0 0 6px;padding:6px 10px;border:1px solid #e0e3eb;border-radius:6px;
   background:#fafbfd;overflow:auto;line-height:18px}
 #learn[hidden]{display:none}
+/* resizable charts: drag a chart's bottom-right corner (height), or the bar between price and RSI (split) */
+body.vertical:not(.grid):not(.full) .col{resize:vertical;overflow:hidden}
+body.vertical:not(.grid):not(.full) #bottom{height:auto}
+body.horizontal:not(.grid):not(.full) #charts{resize:vertical;overflow:hidden}
+.split{flex:none;height:6px;cursor:row-resize;background:#f0f3fa;border-top:1px solid #e0e3eb}
+.split:hover,.split.drag{background:#c9d4f5}
+.sub{border-top:none}
+body.full.vertical #top .col{height:auto!important}
+body.full #bottom>.col{height:100%!important}
 #learn .today{font-weight:600}
 #learn .item{margin-left:6px}
 #learn .past{color:#6a6d78}
@@ -83,6 +92,8 @@ body.full #learn{height:96px;flex:none}
 <button id="posClear" type="button" title="Remove the position" hidden>&#x2715; Position</button>
 <button id="snap" type="button" title="Picture of the charts (key S): copied to the clipboard to paste into Claude, and saved to Downloads">&#x1F4F7; Snap</button>
 <button id="highs" type="button" class="on" title="Mark the nearest unbroken swing highs above the price on the daily chart">Highs</button>
+<button id="bb" type="button" title="Bollinger Bands (20, 2) on every price chart; in replay they follow the candles shown, forming ones included">BB</button>
+<button id="divb" type="button" title="RSI divergences on the daily and weekly charts: bearish (higher price high, lower RSI high) in red, bullish (lower price low, higher RSI low) in green">Divergence</button>
 <button id="pats" type="button" title="Candle patterns, click to cycle: off / key (strong bullish shapes at RSI 40 or 60 support, strong bearish ones when RSI is 70+) / all. Bullish below the candle (green), bearish above (red)">Patterns</button>
 <button id="full" type="button">&#x26F6; Full screen</button></div>
 <div id="learn" hidden></div>
@@ -97,12 +108,16 @@ const byRank = {};           // charts of one timeframe scroll and zoom together
 let active = null;           // the chart being scrolled or dragged
 // candle patterns (Patterns button): 0 off, 1 key (strong shapes at GFS support, bearish when RSI >= 70), 2 all
 const PAT = {on: false, mode: 0};
+// Bollinger Bands (BB button): 20-candle average of the closes +/- 2 standard deviations, from the candles shown
+const BB = {on: false, n: 20, k: 2};
+// RSI divergences (always on, daily and weekly): lines between the two swings on the price and the RSI charts
+const DIV = {on: false, bull: "#089981", bear: "#f23645"};
 
 // the strategy's markers plus, when switched on, candle-pattern markers; up to day T in replay (T undefined = all).
 // A pattern's `reveal` is the close of its last candle (week or month end), so nothing shows early.
 function setMarks(col, T) {
   const known = m => T === undefined || (m.reveal || m.time) <= T;
-  const own = col.p.markers.filter(known);
+  const own = col.p.markers.filter(known).concat(col.divMarks || []);
   const pats = PAT.on ? (col.p.patterns || []).filter(m => m.dir !== 0 && known(m) && (PAT.mode === 2 || m.key))
     .map(m => ({time: m.time, position: m.position, shape: m.shape, color: m.color, text: m.text, size: 0.8})) : [];
   if (!own.length && !pats.length && !col.marked) return;
@@ -142,9 +157,11 @@ DATA.panes.forEach((p, i) => {
   const isDaily = !DATA.grid && i === DATA.panes.length - 1;
   const box = document.createElement("div");
   box.className = "col";
-  if (isDaily) box.style.height = "100%";
+  if (isDaily) box.style.height = DATA.layout === "vertical" && !DATA.grid ? "640px" : "100%";
   const hasSub = p.panel.length > 0;
-  box.innerHTML = '<div class="legend"></div><div class="price"></div>' + (hasSub ? '<div class="sub"></div>' : "");
+  box.innerHTML = '<div class="legend"></div><div class="price"></div>' +
+    (hasSub ? '<div class="split" title="Drag to change the price and RSI heights"></div><div class="sub"></div>' : "");
+  box.dataset.key = (p.group || 0) + "-" + p.rank;
   if (DATA.grid) {
     const across = DATA.layout === "vertical" ? p.group : 2 - p.rank;    // month, week, day
     const down = DATA.layout === "vertical" ? 2 - p.rank : p.group;
@@ -187,6 +204,11 @@ DATA.panes.forEach((p, i) => {
     col.sets.push({s: s, data: l.data, aligned: false});
   });
   col.candles = candles;
+  col.bb = [["rgba(41,98,255,0.55)", 1], ["rgba(255,152,0,0.7)", 1], ["rgba(41,98,255,0.55)", 1]].map(([c, w]) =>
+    line(price, c, {lineWidth: w}));
+  col.shown = p.candles;
+  col.divs = (p.divs || []).map(d => ({d: d, vis: false,
+    price: line(price, DIV[d.kind], {lineWidth: 2, lineStyle: LC.LineStyle.Dashed})}));
   if (p.markers.length) { candles.setMarkers(p.markers); col.marked = true; }
   col.charts.push({chart: price, series: candles, value: t => col.bars.get(t) && col.bars.get(t).close});
   const linked = byRank[p.rank] = byRank[p.rank] || [];
@@ -222,6 +244,7 @@ DATA.panes.forEach((p, i) => {
       if (k === 0) col.charts.push({chart: sub, series: s, value: t => x.v.get(t)});
     });
     link(sub, box.querySelector(".sub"));
+    if (p.rsi) col.divs.forEach(x => { x.rsi = line(sub, DIV[x.d.kind], {lineWidth: 2}); });
   }
   col.used = p.used.map(u => ({label: u.label, v: lookup(u.data)}));
   columns.push(col);
@@ -309,6 +332,38 @@ columns.forEach(col => {
 });
 rest();
 
+// ---------- resizable charts: heights and the price/RSI split, remembered in this browser ----------
+const SIZE_KEY = "niftyta-chart-sizes-" + DATA.layout + (DATA.grid ? "-grid" : "");
+let sizes = {};
+try { sizes = JSON.parse(localStorage.getItem(SIZE_KEY) || "{}"); } catch (e) { sizes = {}; }
+const saveSizes = () => { try { localStorage.setItem(SIZE_KEY, JSON.stringify(sizes)); } catch (e) {} };
+document.querySelectorAll(".col").forEach(box => {
+  const key = box.dataset.key, s = sizes[key] || {}, price = box.querySelector(".price"), sub = box.querySelector(".sub");
+  if (s.h && box.style.resize !== "none" && document.body.classList.contains("vertical") && !DATA.grid) box.style.height = s.h + "px";
+  if (s.split && sub) { price.style.flex = s.split; sub.style.flex = 10 - s.split; }
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    placeHighs();
+    if (!document.body.classList.contains("full") && document.body.classList.contains("vertical") && !DATA.grid) {
+      (sizes[key] = sizes[key] || {}).h = Math.round(box.offsetHeight); saveSizes();
+    }
+  }).observe(box);
+  const bar = box.querySelector(".split");
+  if (!bar) return;
+  bar.addEventListener("pointerdown", e => {
+    e.preventDefault(); e.stopPropagation(); bar.classList.add("drag"); bar.setPointerCapture(e.pointerId);
+    const top = price.getBoundingClientRect().top, total = price.offsetHeight + sub.offsetHeight;
+    const moveSplit = ev => {
+      const r = Math.min(0.9, Math.max(0.15, (ev.clientY - top) / total)), f = Math.round(r * 100) / 10;
+      price.style.flex = f; sub.style.flex = 10 - f; (sizes[key] = sizes[key] || {}).split = f;
+    };
+    const up = () => { bar.classList.remove("drag"); bar.removeEventListener("pointermove", moveSplit);
+                       bar.removeEventListener("pointerup", up); saveSizes(); placeHighs(); };
+    bar.addEventListener("pointermove", moveSplit); bar.addEventListener("pointerup", up);
+  });
+  bar.addEventListener("dblclick", () => { price.style.flex = ""; sub.style.flex = "";
+    if (sizes[key]) delete sizes[key].split; saveSizes(); });
+});
+
 // ---------- bar replay: hide everything after day T and step through history ----------
 const days = (columns.find(c => c.p.rank === 0) || columns[0]).times;    // every trading day on the page
 const R = {on: false, picking: false, i: days.length - 1, timer: null};
@@ -367,6 +422,9 @@ function show(T) {                      // T = undefined shows everything
       if (x.legend) x.legend.v = lookup(d);
     });
     col.T = T;
+    col.shown = shown;
+    bbDraw(col);
+    divDraw(col, T);
     setMarks(col, T);
     col.bars = new Map(shown.map(c => [c.time, c]));
     const real = shown.filter(c => c.close !== undefined);
@@ -377,6 +435,46 @@ function show(T) {                      // T = undefined shows everything
   });
   rest();
 }
+
+// ---------- Bollinger Bands and RSI divergences ----------
+function bbDraw(col) {
+  if (!BB.on) { if (col.bbOn) col.bb.forEach(s => s.setData([])); col.bbOn = false; return; }
+  const c = col.shown, up = [], mid = [], lo = [], win = [];
+  c.forEach(b => {
+    if (b.close === undefined) { [up, mid, lo].forEach(a => a.push({time: b.time})); return; }
+    win.push(b.close); if (win.length > BB.n) win.shift();
+    if (win.length < BB.n) { [up, mid, lo].forEach(a => a.push({time: b.time})); return; }
+    const m = win.reduce((a, v) => a + v, 0) / BB.n;
+    const sd = Math.sqrt(win.reduce((a, v) => a + (v - m) * (v - m), 0) / BB.n);
+    up.push({time: b.time, value: m + BB.k * sd}); mid.push({time: b.time, value: m});
+    lo.push({time: b.time, value: m - BB.k * sd});
+  });
+  col.bb[0].setData(up); col.bb[1].setData(mid); col.bb[2].setData(lo); col.bbOn = true;
+}
+function divDraw(col, T) {
+  if (!col.divs.length) return;
+  const marks = [];
+  col.divs.forEach(x => {
+    const d = x.d, vis = DIV.on && (T === undefined || d.reveal <= T);
+    if (vis) marks.push({time: d.t2, position: d.kind === "bull" ? "belowBar" : "aboveBar",
+      shape: d.kind === "bull" ? "arrowUp" : "arrowDown", color: DIV[d.kind], size: 0.6,
+      text: d.kind === "bull" ? "Bull div" : "Bear div"});
+    if (vis === x.vis) return;
+    x.vis = vis;
+    x.price.setData(vis ? [{time: d.t1, value: d.p1}, {time: d.t2, value: d.p2}] : []);
+    if (x.rsi) x.rsi.setData(vis ? [{time: d.t1, value: d.r1}, {time: d.t2, value: d.r2}] : []);
+  });
+  col.divMarks = marks;
+}
+columns.forEach(col => { divDraw(col, undefined); setMarks(col, col.T); });
+document.getElementById("divb").addEventListener("click", () => {
+  DIV.on = !DIV.on; document.getElementById("divb").classList.toggle("on", DIV.on);
+  columns.forEach(col => { divDraw(col, col.T); setMarks(col, col.T); });
+});
+document.getElementById("bb").addEventListener("click", () => {
+  BB.on = !BB.on; document.getElementById("bb").classList.toggle("on", BB.on);
+  columns.forEach(bbDraw);
+});
 
 // ---------- recent highs: the nearest unbroken swing highs above the last close (daily charts) ----------
 // A swing high has K lower highs on each side, so it is known K days later; the highest high so far is always a

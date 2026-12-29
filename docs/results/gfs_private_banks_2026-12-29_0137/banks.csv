@@ -1,0 +1,27 @@
+bank,rules,setups,trades,wins,avg_R,total_R,10L_1pct_risk
+HDFCBANK,now,1,1,0,-1.67,-1.67,9.83
+HDFCBANK,keep 5d,1,1,0,-1.67,-1.67,9.83
+ICICIBANK,now,7,1,1,7.03,7.03,10.7
+ICICIBANK,keep 5d,7,4,1,0.96,3.83,10.36
+KOTAKBANK,now,1,1,0,-1.09,-1.09,9.89
+KOTAKBANK,keep 5d,1,1,0,-1.09,-1.09,9.89
+AXISBANK,now,1,1,0,-0.21,-0.21,9.98
+AXISBANK,keep 5d,1,1,0,-0.21,-0.21,9.98
+INDUSINDBK,now,0,0,0,,0.0,10.0
+INDUSINDBK,keep 5d,0,0,0,,0.0,10.0
+IDFCFIRSTB,now,2,1,0,-1.13,-1.13,9.89
+IDFCFIRSTB,keep 5d,2,1,0,-1.13,-1.13,9.89
+FEDERALBNK,now,0,0,0,,0.0,10.0
+FEDERALBNK,keep 5d,0,0,0,,0.0,10.0
+BANDHANBNK,now,0,0,0,,0.0,10.0
+BANDHANBNK,keep 5d,0,0,0,,0.0,10.0
+RBLBANK,now,2,1,0,-0.19,-0.19,9.98
+RBLBANK,keep 5d,2,2,0,-0.62,-1.24,9.88
+YESBANK,now,0,0,0,,0.0,10.0
+YESBANK,keep 5d,0,0,0,,0.0,10.0
+AUBANK,now,0,0,0,,0.0,10.0
+AUBANK,keep 5d,0,0,0,,0.0,10.0
+CUB,now,0,0,0,,0.0,10.0
+CUB,keep 5d,0,0,0,,0.0,10.0
+KARURVYSYA,now,2,1,0,-1.14,-1.14,9.89
+KARURVYSYA,keep 5d,2,1,0,-1.14,-1.14,9.89

@@ -60,7 +60,7 @@ def test_buy_and_hold_and_warnings():
 def test_gfs_in_the_tester_matches_its_own_simulator(exit_mode):
     s = STRATEGIES["gfs"]
     params = {**s.defaults(), "entries": "value", "exit_kind": "video", "support": 40, "exit_mode": exit_mode, "htf_rsi_min": 50,
-              "pullback_high": 55}
+              "pullback_high": 55, "min_rr": 3.0, "video_target": "target"}   # pinned: written for the swing-high exit
     f = tester.prepare(s, raw(n=1500), params)
     f_all = f.loc[f.index[f["ready"]][0]:]
     result, m = tester.run({"A": f}, PortfolioConfig(), f_all.index[0], None, s, params)

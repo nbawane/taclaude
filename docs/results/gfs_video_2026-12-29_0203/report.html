@@ -1,0 +1,928 @@
+<!doctype html><html><head><meta charset="utf-8"><title>GFS on all stocks</title>
+<style>body{font:14px -apple-system,system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px}
+table{border-collapse:collapse;margin:8px 0 24px}td,th{border:1px solid #ddd;padding:4px 8px;text-align:right}
+th{background:#f4f6fa}</style></head><body>
+<h1>GFS (video rules) on all stocks: GFS ours (adapted): 1:2.5, trail from +1R, re-alerts</h1>
+<p>453 stocks with enough history, each on its own all-in account, from
+2018-01-01 to 2026-11-20. Costs and slippage included. Settings: entries=value, exit_kind=video, htf_rsi_min=60, htf_reading=live, support=40, near_support=43, video_entries=value, realert=on, min_rr=2.5, video_target=trail_1r, trail_bars=3. Rules:
+docs/strategies/gfs_spec.md. Today's Nifty 500 list (survivorship bias); Yahoo prices.</p>
+<h2>Overall</h2><style type="text/css">
+</style>
+<table id="T_8bcd8">
+  <thead>
+    <tr>
+      <th class="blank level0" >&nbsp;</th>
+      <th id="T_8bcd8_level0_col0" class="col_heading level0 col0" >trades</th>
+      <th id="T_8bcd8_level0_col1" class="col_heading level0 col1" >win_rate</th>
+      <th id="T_8bcd8_level0_col2" class="col_heading level0 col2" >avg_R</th>
+      <th id="T_8bcd8_level0_col3" class="col_heading level0 col3" >median_R</th>
+      <th id="T_8bcd8_level0_col4" class="col_heading level0 col4" >total_R</th>
+      <th id="T_8bcd8_level0_col5" class="col_heading level0 col5" >avg_return</th>
+      <th id="T_8bcd8_level0_col6" class="col_heading level0 col6" >profit_factor</th>
+      <th id="T_8bcd8_level0_col7" class="col_heading level0 col7" >avg_days</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th id="T_8bcd8_level0_row0" class="row_heading level0 row0" >0</th>
+      <td id="T_8bcd8_row0_col0" class="data row0 col0" >304</td>
+      <td id="T_8bcd8_row0_col1" class="data row0 col1" >39%</td>
+      <td id="T_8bcd8_row0_col2" class="data row0 col2" >+0.33</td>
+      <td id="T_8bcd8_row0_col3" class="data row0 col3" >-0.70</td>
+      <td id="T_8bcd8_row0_col4" class="data row0 col4" >+101.6</td>
+      <td id="T_8bcd8_row0_col5" class="data row0 col5" >+0.77%</td>
+      <td id="T_8bcd8_row0_col6" class="data row0 col6" >1.45</td>
+      <td id="T_8bcd8_row0_col7" class="data row0 col7" >8</td>
+    </tr>
+  </tbody>
+</table>
+
+<div style="height:420px; width:100%;">                        <script>window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
+        <script charset="utf-8" src="https://cdn.plot.ly/plotly-4.1.1.min.js" integrity="sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=" crossorigin="anonymous"></script>                <div id="48f265e3-92c7-4835-965f-702ac2973a5c" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("48f265e3-92c7-4835-965f-702ac2973a5c")) {                    Plotly.newPlot(                        "48f265e3-92c7-4835-965f-702ac2973a5c",                        [{"hovertemplate":"%{x|%d %b %Y}\u003cbr\u003eCumulative R %{y:.1f}\u003cextra\u003e\u003c\u002fextra\u003e","mode":"lines","x":["2018-01-31T00:00:00.000000","2018-02-09T00:00:00.000000","2018-02-16T00:00:00.000000","2018-02-16T00:00:00.000000","2018-02-26T00:00:00.000000","2018-02-28T00:00:00.000000","2018-03-05T00:00:00.000000","2018-03-05T00:00:00.000000","2018-03-06T00:00:00.000000","2018-03-07T00:00:00.000000","2018-04-04T00:00:00.000000","2018-04-25T00:00:00.000000","2018-06-05T00:00:00.000000","2018-06-19T00:00:00.000000","2018-08-24T00:00:00.000000","2019-07-08T00:00:00.000000","2019-07-22T00:00:00.000000","2019-08-28T00:00:00.000000","2019-11-28T00:00:00.000000","2019-12-19T00:00:00.000000","2019-12-27T00:00:00.000000","2020-01-03T00:00:00.000000","2020-01-14T00:00:00.000000","2020-01-20T00:00:00.000000","2020-01-21T00:00:00.000000","2020-01-23T00:00:00.000000","2020-01-23T00:00:00.000000","2020-01-30T00:00:00.000000","2020-01-31T00:00:00.000000","2020-02-28T00:00:00.000000","2020-08-12T00:00:00.000000","2020-08-20T00:00:00.000000","2020-09-04T00:00:00.000000","2020-09-21T00:00:00.000000","2020-09-21T00:00:00.000000","2020-09-24T00:00:00.000000","2020-10-26T00:00:00.000000","2020-10-29T00:00:00.000000","2020-10-29T00:00:00.000000","2020-11-02T00:00:00.000000","2020-11-10T00:00:00.000000","2020-11-19T00:00:00.000000","2020-11-27T00:00:00.000000","2021-01-06T00:00:00.000000","2021-01-12T00:00:00.000000","2021-01-14T00:00:00.000000","2021-01-22T00:00:00.000000","2021-02-09T00:00:00.000000","2021-02-16T00:00:00.000000","2021-02-22T00:00:00.000000","2021-02-22T00:00:00.000000","2021-02-24T00:00:00.000000","2021-02-26T00:00:00.000000","2021-03-08T00:00:00.000000","2021-03-15T00:00:00.000000","2021-03-15T00:00:00.000000","2021-03-15T00:00:00.000000","2021-03-15T00:00:00.000000","2021-03-15T00:00:00.000000","2021-03-18T00:00:00.000000","2021-03-19T00:00:00.000000","2021-03-25T00:00:00.000000","2021-03-25T00:00:00.000000","2021-03-30T00:00:00.000000","2021-04-05T00:00:00.000000","2021-04-05T00:00:00.000000","2021-04-05T00:00:00.000000","2021-04-05T00:00:00.000000","2021-04-05T00:00:00.000000","2021-04-06T00:00:00.000000","2021-04-12T00:00:00.000000","2021-04-12T00:00:00.000000","2021-04-12T00:00:00.000000","2021-04-12T00:00:00.000000","2021-04-12T00:00:00.000000","2021-04-13T00:00:00.000000","2021-04-19T00:00:00.000000","2021-04-19T00:00:00.000000","2021-04-30T00:00:00.000000","2021-05-14T00:00:00.000000","2021-05-14T00:00:00.000000","2021-05-17T00:00:00.000000","2021-05-26T00:00:00.000000","2021-05-31T00:00:00.000000","2021-06-09T00:00:00.000000","2021-06-14T00:00:00.000000","2021-06-18T00:00:00.000000","2021-06-18T00:00:00.000000","2021-07-06T00:00:00.000000","2021-07-07T00:00:00.000000","2021-07-12T00:00:00.000000","2021-07-13T00:00:00.000000","2021-07-13T00:00:00.000000","2021-07-16T00:00:00.000000","2021-07-19T00:00:00.000000","2021-07-20T00:00:00.000000","2021-07-26T00:00:00.000000","2021-07-26T00:00:00.000000","2021-08-03T00:00:00.000000","2021-08-06T00:00:00.000000","2021-08-16T00:00:00.000000","2021-08-17T00:00:00.000000","2021-08-23T00:00:00.000000","2021-08-25T00:00:00.000000","2021-08-25T00:00:00.000000","2021-08-30T00:00:00.000000","2021-09-03T00:00:00.000000","2021-09-07T00:00:00.000000","2021-09-20T00:00:00.000000","2021-09-28T00:00:00.000000","2021-10-11T00:00:00.000000","2021-10-12T00:00:00.000000","2021-10-14T00:00:00.000000","2021-10-21T00:00:00.000000","2021-10-28T00:00:00.000000","2021-10-29T00:00:00.000000","2021-10-29T00:00:00.000000","2021-10-29T00:00:00.000000","2021-11-04T00:00:00.000000","2021-11-08T00:00:00.000000","2021-11-11T00:00:00.000000","2021-11-11T00:00:00.000000","2021-11-12T00:00:00.000000","2021-12-13T00:00:00.000000","2021-12-13T00:00:00.000000","2021-12-17T00:00:00.000000","2021-12-20T00:00:00.000000","2021-12-27T00:00:00.000000","2022-01-06T00:00:00.000000","2022-01-07T00:00:00.000000","2022-01-10T00:00:00.000000","2022-01-21T00:00:00.000000","2022-01-24T00:00:00.000000","2022-02-07T00:00:00.000000","2022-02-28T00:00:00.000000","2022-06-24T00:00:00.000000","2022-10-03T00:00:00.000000","2022-10-11T00:00:00.000000","2022-10-12T00:00:00.000000","2022-10-31T00:00:00.000000","2022-11-10T00:00:00.000000","2022-11-17T00:00:00.000000","2022-11-28T00:00:00.000000","2022-12-05T00:00:00.000000","2022-12-06T00:00:00.000000","2022-12-15T00:00:00.000000","2022-12-15T00:00:00.000000","2022-12-16T00:00:00.000000","2022-12-16T00:00:00.000000","2022-12-21T00:00:00.000000","2023-01-18T00:00:00.000000","2023-01-24T00:00:00.000000","2023-02-13T00:00:00.000000","2023-03-06T00:00:00.000000","2023-04-13T00:00:00.000000","2023-05-19T00:00:00.000000","2023-05-31T00:00:00.000000","2023-06-01T00:00:00.000000","2023-06-14T00:00:00.000000","2023-06-22T00:00:00.000000","2023-07-18T00:00:00.000000","2023-08-02T00:00:00.000000","2023-08-03T00:00:00.000000","2023-08-22T00:00:00.000000","2023-08-25T00:00:00.000000","2023-08-30T00:00:00.000000","2023-08-31T00:00:00.000000","2023-08-31T00:00:00.000000","2023-08-31T00:00:00.000000","2023-09-01T00:00:00.000000","2023-09-07T00:00:00.000000","2023-09-12T00:00:00.000000","2023-09-12T00:00:00.000000","2023-09-12T00:00:00.000000","2023-09-20T00:00:00.000000","2023-09-20T00:00:00.000000","2023-09-21T00:00:00.000000","2023-09-22T00:00:00.000000","2023-09-28T00:00:00.000000","2023-09-29T00:00:00.000000","2023-10-06T00:00:00.000000","2023-10-06T00:00:00.000000","2023-10-09T00:00:00.000000","2023-10-09T00:00:00.000000","2023-10-12T00:00:00.000000","2023-10-13T00:00:00.000000","2023-10-13T00:00:00.000000","2023-10-13T00:00:00.000000","2023-10-18T00:00:00.000000","2023-10-19T00:00:00.000000","2023-10-19T00:00:00.000000","2023-10-19T00:00:00.000000","2023-10-23T00:00:00.000000","2023-10-25T00:00:00.000000","2023-11-01T00:00:00.000000","2023-11-08T00:00:00.000000","2023-11-08T00:00:00.000000","2023-11-10T00:00:00.000000","2023-11-17T00:00:00.000000","2023-11-21T00:00:00.000000","2023-11-23T00:00:00.000000","2023-11-24T00:00:00.000000","2023-12-08T00:00:00.000000","2023-12-18T00:00:00.000000","2023-12-20T00:00:00.000000","2023-12-20T00:00:00.000000","2023-12-20T00:00:00.000000","2024-02-01T00:00:00.000000","2024-02-02T00:00:00.000000","2024-02-09T00:00:00.000000","2024-02-22T00:00:00.000000","2024-02-29T00:00:00.000000","2024-03-04T00:00:00.000000","2024-03-06T00:00:00.000000","2024-03-07T00:00:00.000000","2024-03-13T00:00:00.000000","2024-03-20T00:00:00.000000","2024-04-03T00:00:00.000000","2024-04-04T00:00:00.000000","2024-04-09T00:00:00.000000","2024-04-09T00:00:00.000000","2024-04-12T00:00:00.000000","2024-04-25T00:00:00.000000","2024-04-29T00:00:00.000000","2024-04-30T00:00:00.000000","2024-05-13T00:00:00.000000","2024-06-04T00:00:00.000000","2024-06-13T00:00:00.000000","2024-07-18T00:00:00.000000","2024-07-22T00:00:00.000000","2024-07-31T00:00:00.000000","2024-08-01T00:00:00.000000","2024-08-01T00:00:00.000000","2024-08-02T00:00:00.000000","2024-08-02T00:00:00.000000","2024-08-05T00:00:00.000000","2024-08-05T00:00:00.000000","2024-08-05T00:00:00.000000","2024-08-13T00:00:00.000000","2024-08-20T00:00:00.000000","2024-08-23T00:00:00.000000","2024-08-26T00:00:00.000000","2024-08-29T00:00:00.000000","2024-08-29T00:00:00.000000","2024-09-04T00:00:00.000000","2024-09-06T00:00:00.000000","2024-09-10T00:00:00.000000","2024-09-13T00:00:00.000000","2024-09-13T00:00:00.000000","2024-09-16T00:00:00.000000","2024-09-19T00:00:00.000000","2024-09-19T00:00:00.000000","2024-09-19T00:00:00.000000","2024-09-25T00:00:00.000000","2024-09-25T00:00:00.000000","2024-09-27T00:00:00.000000","2024-09-30T00:00:00.000000","2024-10-17T00:00:00.000000","2024-10-17T00:00:00.000000","2024-10-21T00:00:00.000000","2024-10-30T00:00:00.000000","2024-11-04T00:00:00.000000","2024-11-05T00:00:00.000000","2024-11-12T00:00:00.000000","2024-11-14T00:00:00.000000","2024-12-12T00:00:00.000000","2025-01-03T00:00:00.000000","2025-01-09T00:00:00.000000","2025-01-20T00:00:00.000000","2025-01-22T00:00:00.000000","2025-01-27T00:00:00.000000","2025-02-11T00:00:00.000000","2025-07-04T00:00:00.000000","2025-07-07T00:00:00.000000","2025-07-14T00:00:00.000000","2025-07-24T00:00:00.000000","2025-07-29T00:00:00.000000","2025-08-07T00:00:00.000000","2025-08-12T00:00:00.000000","2025-08-26T00:00:00.000000","2025-08-26T00:00:00.000000","2025-09-15T00:00:00.000000","2025-10-08T00:00:00.000000","2025-10-31T00:00:00.000000","2025-11-19T00:00:00.000000","2026-01-19T00:00:00.000000","2026-03-19T00:00:00.000000","2026-03-23T00:00:00.000000","2026-04-06T00:00:00.000000","2026-04-21T00:00:00.000000","2026-06-04T00:00:00.000000","2026-06-25T00:00:00.000000","2026-06-29T00:00:00.000000","2026-07-03T00:00:00.000000","2026-07-13T00:00:00.000000","2026-08-27T00:00:00.000000","2026-09-08T00:00:00.000000","2026-09-11T00:00:00.000000","2026-09-25T00:00:00.000000","2026-09-25T00:00:00.000000","2026-10-30T00:00:00.000000","2026-10-30T00:00:00.000000","2026-11-06T00:00:00.000000","2026-11-16T00:00:00.000000"],"y":{"dtype":"f8","bdata":"hMcpUB4r8b+lOWIparAEwISev17wLw3AbvVcmkLNDMDffiwTzsMSwBzA+V8VrBXAz0s68knZEsA9hzW0SisXwMfOVIcFPhXAdQ5N+4OvGcCim6l4ZDMewMNWL8baCBDADg2Evz8oBcCCPTNcUq0NwMDJbd7G5c2\u002fr9ZbEMRg6r\u002fNeLsybQEEwC7MoAxihgzAe+2priueDcBwyzobzxkTwGL1PvChsRPArBLTCtDtF8BpzUUddHccwMYeAfDQcyDAkYYbpMAyHMAUKPqLQXf2PzC31x1jZtI\u002fmDW\u002fEjPO6r\u002fcYLFS9ILUP1QUpj5p5AdA5lTMAMXf\u002fj9adZ+AQmoBQN6gTck4xvE\u002fdB4Ho6wYDkCAIcj3dA0cQFlwMPBBkyJAxK\u002fRUFEpIUDxCgbdwCEeQFoi+7Cy9RlAcPMzy+bfGUBJfucWgyoVQLLEM0PsOSNACvKqFiGKIkBGS6AbxNIlQDPDY8RTzStAQP0qIJ\u002fpLkCQTMrU5scsQCUaHzKF5yxAfo\u002fC2zO1KkASpF5aZpEoQIT9D5QMWyhAdDpRByRYNEDzRYmA40czQBIHOo7oOTJARdnFi2goMUA75x+UWBwwQEp9yi6AEC5AbaMwyQP0K0D+2kEX+P8pQLYPHtnotCpAvBpAZvKUKEDMyvs9S40mQCuZp\u002fl3cSRAcjmOOnlOIkANt0wlZjggQBNq9Rl\u002fNhxAdsjkXscKGEDElY64ldgcQEqD3WJ6pxhA\u002fk6lxuoUFkAoyXpkk\u002fERQN58CL7\u002fhyBAA3\u002f0R\u002fM8IUAKTkZCMEseQHB46DMgHBpAh7JGil9QIEDNzlurYd8ZQGP0bjOMnxVAOOgtBZ9+EUCDO52UdtojQErCMT6c+CxAkFeybIHoKkAXcgONF4EqQIImQCv0XShAVgpWWHr4KUAzOXRaNPUpQLwtykiG3ydAjpYEEQTSJUAkYgyfQ7YjQInO\u002fmsZ5SJA1Fz1P6PLIECQ\u002fSL5ovwfQAY8iDb8oRtAbkOjUjDuHEAiisfax8UYQJZ68+WkIBpAugfQ+BaYFUBpjW016gIWQFJ2hjhJsRhAbucelM2cGkCwb6iUzFQWQHPNaKyCNRJAjAyhysXmC0D5xBpXy6EPQGj9SDGXDwxA3LbvN7Y6C0DIc87ygcENQHeESq58ABFAE\u002fY3zjO0D0AohP29sjcUQN77iWWQkw9AmnbIM3vPB0AMHIAU32r+P\u002fwWP7A1Qh1Aa\u002fDXHWerLEAfOKG8eeovQP2pdWwiqS1A4NmSMdGVK0AgPr84y1YpQEwu9hvUHCdAwd7CdgJ7JUAsolLcAVQjQM6ROp3TRCZA9dZB3xkdJEAdr8I2114kQENorgRkPSJAeDwA\u002fow1IEBvtdARflQdQODPhl3wnCBAWMR8HJmkIEB1bFgTieUcQC63GwC3uBhAKsN+Mt6bN0AHnGlhKoE5QMRVMs4rbThAx7Jmmf9hN0CopVNWJFM2QNNblEc18jZAkvN401q5N0AV\u002fn75nw43QPgiEmd\u002fYTlAF40DZCIAOkCwXcebX+04QJvdq0Zg1DdAhhwSYHy9NkC95xC24Ok2QCefRu4sujVA00AFWqSjO0CQ6vGBR5E6QFor3dYafzlAwfPrau9nOED0a6wKWjE4QERyfY4rfDlAE97fsZJbOEDu\u002fLHHcEk3QMlYdjoYJzZAQnqvr8EVNUDt3XkbgAM0QAPTvemZ+TJAMoBRUITjMUDJOqLEUi4xQAWG7HfA3DFAY\u002fThx27DMEAJBcL4MmovQIn6E4gsPS1ArPR0CKAJK0Bua1UnIcAoQHzXbyypkSZAADkYfVpJKEAF1LMJ9OklQLY\u002fDR\u002fLnjBAdU8CHFkPM0D1PEVwWPEzQAtvcQAz4jJA2AJ5WA6ZM0D6oLAUooQyQAR6O8CiPDNAxGGAzkMlMkA\u002ftG8SPE8xQOQg+ALhPDBAmaT1y0uwMEAheSwJITQvQBIqNa27yjFAd2YXrpRBMkCi9m+OTzUxQEIwfx+JJDBApkPuuAYYLkC3Inj02dsuQCCtKZnmIy5Aa+IA6ObxK0B9yeJzVKkpQF+CsVpUnShAAqlQpHSLJ0CMOrQuXiwpQIfHn+8M\u002fSZAgsRxlFMRJ0DH80Rj2EwnQF2VomL9WSdAkQBONStTKkDLmDvzAdEzQL6YbweEHjdAlOAVEsASOkD+cKxQ9Qg8QCOq7OOm+TpABLlcXVflOUCA7sOGYJ05QAH5DQtsZzhAQ6MwbTsyOECJtN+iluI3QI7Te6th4jlAId302sQyOkDxyfJ1TnI+QLKahTdUZj1Ap9KlY34nPUDn9eCbkCM8QEDMo+T6Sz1A6AXiGlo4PEDeJW8VhF49QLzzGlA2sT1AtHSNLfSAQECqEwa92uBAQFcFfpGsLkJAZVektjilQUBpVhRTdthBQGUq5lokwEJA0WQFUrg3QkClbKajDLJBQB1qEuZdX0NASbT7+1obREC\u002f6WmrFftDQCAc1dnac0NA7Q8WlozAQ0DuiVUNGWlDQDqGrADabERAhm92F4vHQ0AslPMqWYtDQDCBNvrALUNAs0eaS85bQ0B9ADLCmNRCQM7okN07D0NAnNNXQi2RQ0CvSeuZSaVFQOaj\u002fa1oHUVAiAWTMeOTREBAsU3okgVEQNUiDG+LTEZAbjnV62rIRUD6G8uwNbBOQJVAHMauK05AxxMZVQp0TkAuAexyvOtNQFixmX3jKU5A8oS8vFEfT0A7bTvmZJVOQNbweeK+C05AuO\u002fmqmXuTUCtfKSHVqhOQMYj0+y2GU5AiSmDz9F5T0DVFDuAyfZOQNjGmzRvf05ACTHCxEv0TUCwMCrytA5OQGlyy\u002fGE\u002f01AvE+5hHRITkAJQpbg3LtNQNqNOOCrME1A3HqY9+QzUUAesF71OvFQQANjQ6Pr0VBA5U+KZIuXUEDwsqjDpp1QQBujWb9DNlFAFCg43ATyUEDzccv6eq9QQHCug2\u002fJZ1BA8dGYvpseUEAXXVG2xKtPQJfLVdn0q1NArl1Z6zGdVEAXcb7+C85UQJsGz+aM0VRA1foNIVLHVEBvpBKik4NUQJTjMO61AFVATRLnPtPeVEDKziPZ+JpUQGlJJzzdhlRAb7Kf6DcmVUDuaXlSCkRWQMHsKjlbgVZAou7Ht+LfV0ARUZqvmT9YQFLgWAHfdFhARj4luxYyWED2SwVcnEVYQM9sGwTIK1hA7oPfyufnV0Arw64TmaVXQEEdxZNPrFdAtmZSFXpqV0DyFea36HRXQN\u002fudMAsM1dASmBXnmNpWUA="},"type":"scatter"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"title":{"text":"Cumulative R: every trade with the same 1R risk, in exit order"},"yaxis":{"title":{"text":"R"}},"height":420},                        {"responsive": true}                    )                };            </script>        </div>
+<div style="height:380px; width:100%;">                            <div id="4ef7fd44-2f5d-408b-be8c-62f396ce5940" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("4ef7fd44-2f5d-408b-be8c-62f396ce5940")) {                    Plotly.newPlot(                        "4ef7fd44-2f5d-408b-be8c-62f396ce5940",                        [{"bingroup":"x","hovertemplate":"R=%{x}\u003cbr\u003ecount=%{y}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"","marker":{"color":"#636efa","pattern":{"shape":""}},"name":"","nbinsx":60,"orientation":"v","showlegend":false,"x":{"dtype":"f8","bdata":"jGdJabbN5T\u002f9U3CFM2jxv9snI5sz+\u002fK\u002fBrBdiOo\u002f7D+YiNVQsgDyvw5xXIG6CvK\u002fnn5I5rjP8b+V\u002f5+hEGwKQJWwm7zioBBAZSOshEAHrD+c3jz9VvLwv5Cvco6AqvC\u002fL+Vu36Gh8L9ZF6qIXY3wv1\u002fVd3KwbTFAIbm0fR388L\u002f4iKooCcrxvwVmDO9mDPG\u002fyqxtQfYY3r9fosHhfJTkv2lWdzlAvPC\u002fjQ0pU0s8EkB7wXtsOKrZvysn3+lX1Nm\u002fa6L7bVuW5j9RtmGE9JLxv3Wf4Tt43CRAEx7Q6XfoFUClrsAbY57wv+ygMqa1\u002fdG\u002f+mQQPRit9D+zHGEcfwjxv2XzS7HKIvG\u002fduoux+XLlb9M5sMfsErLv0lB47GoBtc\u002fCxx+Ud+06L\u002fw3tHX+6KOP6n4NFMaHeq\u002fzFX7i9aA8L\u002fNL7pMw7Lwv6RkQt7LGNQ\u002fYYmkfDz78r9As\u002fdrJv4QQDHzPBBvLOM\u002fBFnGpHUF+7\u002fO3EInABjxv8LEbzUPPABAomCF\u002fJwb1L\u002fL1sXvzT3xv1jZCNxYLvK\u002fopuY9L3t9z\u002fC0398Denwv1codK+NUd0\u002fyVKXD+Uq8b8odVBquPDwvw1D2cmNCfK\u002f0hwrWvPT8b9GLYx5fG24P3uj6KRX8eC\u002f2vYi0Jo98b+vhvqu3aUXQGtzsmFGJdq\u002fPF6563fayb87PV7RYqjpP7f+4M\u002f5xfG\u002fvon0ZBNVDEB7ZRycDDrxv3i9J96j+ec\u002fWqIrsDiw8L+F178mFNUKQNZJ8TdMDvG\u002fkYwveMA08b+lGk0bUk\u002ffv\u002fdXX7tHX\u002fO\u002fVBLeoh4i8b86vjVbey7xv3\u002fRKCsfnLq\u002fs\u002fr80aRGpD9bixPvtrEhQOhJxFZtxPC\u002fICxDu\u002f5Jmj8Lgv83zp7ZP9M2opCZC\u002fG\u002f63CElqSO8b+d1DHRjtXyv5p58gBr2+Y\u002fekUpvaJ\u002f9z8pBmsKm2rxv0RHxxj4cuU\u002fckWqGHGrqD8K7vMkr9\u002fwv1+JqsuHQfG\u002f3x2GPMRG8b9YCez1CZ\u002fmv1xSdRKHw\u002fC\u002fHAuAb1VJEUCDmdW+n+\u002fwv20F5O\u002fpas+\u002fTP12+lHE8L9eOPpODvjwv1PFWUMZJPG\u002fDy3Flllh8b8D8wue1ofyPyntYD+y2tw\u002f57ky+21k8b+xPjJV4KEHQN3equ5OmMq\u002fF8XriZXPMUBSBR52nxMDQLjt7AcDSPG\u002f6hH\u002faPhE8b8xPoWgWvrCv+3bmu+E0\u002fI\u002fSaKXaWfCvT+bzDS\u002f4xbiP13FFige4uM\u002fEFUakWX51b\u002f3loY7GJ7WP0MGSV140vq\u002f1BSSIJp8wb+PZS2MpIbyP\u002fOI\u002fqAnffC\u002fuzAwzK2T8L+pa2Enz7S6P9rJcIuYFBxAKNEQUxc08b9ux\u002fCgk0Tyv6VcGg4bGfG\u002f3xWJDu8ver8HzE183D7wvz9kwFhS5+K\u002fU\u002fDBibD8\u002fz+mjPM1xDcSQLQ0cvWBD\u002fK\u002f5RjiLKq38b8k4jtxZ3rYP1SjwY8D3vC\u002f6y74\u002fGOc8b9KAbhR9Y\u002fxv7ibZf8qMsY\u002fzVbNaESnFkCvbfzL5vTwv3O5LL4RbPC\u002fs98Noz7qB0DwQLWZ69L1P+9DLZ5f1OM\u002f5LOZMlrn8L\u002fIlQ1m+x3hv5V5E7+2cvG\u002fmxg5ppgO6j9MQrrTiCXyv3jobaxoFfG\u002fadA53lri+D8oYSwv2DwOQBePiVwfMO2\u002fGYwXgot1xL9KoEffqKLqP+hCckCiJw5AultQjXCt8L9w9sKDLCzxv08RnGk+bvG\u002fMGQ1gc0l8b\u002fmYEzu9c4LQHiyk4J7Evo\u002f7obsHrtA778aJ5ls+5YCQCYaqQAblfG\u002fMUXlSKgi0L\u002ftrw3goIXTP4o8ji6hkdy\u002fNIgtW3ii8L9LCI2DSOggQAVOYD6QNQVA7YW2CyBm8b9kd5J6O1UgQKbg8NFi7PG\u002ftR+3OmxL8r+ljUtgscvwv0gHv7LQrdU\u002fEVhoWQDauj\u002fqguiMEbLwv3OulAMAps8\u002fVB4BkzdZzb9kfjHRHTICQOLJqicYRfo\u002ff9bCJt2p9L\u002f2d5udJt0RQH1pwVhzqO4\u002fj5YC6Qlh8L+DhQVbwg3xv5S0ibIJbeg\u002fyVndmCw+8D9DGY84QLbdP7\u002fLU42vMPG\u002fRxiGChV76z9vy420NyLyvwpiUmKxnRpAnxD4F7N08b\u002fecRSTAcDgv+Us3WYQhPC\u002fG9XyTEiz8L\u002fXja3uwlT+P+MJNuBVb8A\u002fLGR0M+k\u002f8b+Hd\u002fOqjqzUP3eyGByBDfG\u002fvyANj1XrA0Dqzs4s4+Pwv9On75az\u002f\u002fC\u002f18FeyLgP8b9d6Gjxk7AuQAWNoSKa3vC\u002fxf3K+PUX8b9yhkLs3q7wv\u002fPz0uajv\u002fC\u002fIK3odTGm5r+1fyEw4tzlv+hgXjklCvG\u002fXa3\u002fV5CFCkCsRIA9cZ7WP6aesZcbPvc\u002fHRCQwjTp8L\u002f8g7Eb73Xxv641efewJfG\u002fhYD2dbRj8b\u002fsss5pa\u002f7Wv6gGaelTY\u002f8\u002fvuYILbHm8L\u002f16spJkCbyv4zA8Qq3wPG\u002fSDqExKjd8b9h\u002f9Gon2LyP7OUzVRdnq8\u002fwndeJ0XdxD9i5\u002fXWXTbUPxWOfL0AYL6\u002f64AW14ma8L8TfT8Hjob3P40F38t1tfC\u002fnSBfev\u002fA8L82NadmOTfzP9Iaf0cd3QRApODQcJn28L8omKP4iXrxv6NZW5Vuyfc\u002fgXawwUHD1D\u002fGq5oCtjX4v77JumoM\u002f\u002fC\u002fWocLzlLU3j\u002f53tn9AyDxv5hUGqfd\u002feA\u002fOH\u002fT55LW7b+fsBWC98Dqv4wkiUw9AgpA+n2o52+EA0BByY8Hk0j\u002fP3okhltjdvE\u002f7eaAMFyI8b+mVUaJ\u002fY\u002fxv11bHwtsHvG\u002f6dEwMbTt8L+Srz4\u002fW1flv9dGUyfjLLu\u002fF0h\u002fbAgE8b8OFQbHVBDvv6A9SvaU+Pk\u002fy1R3u+Q74j+qbNtV3ZDwvyFTokW8CfG\u002f6x0PuFTl8L9Qc1rkx63+P1VecTW4PvC\u002fDWz3RFmFAUCQUudJFSvvPznoT7QKVAVA5feSfLHk6D\u002fvSfwI90vyv0chW3EVAOc\u002flJ8s179z8b93fzr6wPX8P8KmyrPpCfG\u002f\u002fb5ELwxm578lEwyqmLDwv6dps99V\u002f\u002fC\u002frDAEubSD8L99fyJCOT3wv7gRh7lFuN4\u002fZ8PNYyzY3T\u002fyv4o22brwv9WW6HIsZtK\u002f5AlqZjpC5788VeSyipLxv86ODCRONhZAjq47lDLp07+Apv9nLWnKP8yirZxfdfC\u002f28RJ3P1u8L+ExylQHivxv\u002fkPH+t9pxVA\u002fd2cxi\u002f48b+s5IHTBDjxvwgV2FaFE98\u002fKlwAK64BBkA="},"xaxis":"x","yaxis":"y","type":"histogram"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"title":{"text":"R"}},"yaxis":{"anchor":"x","domain":[0.0,1.0],"title":{"text":"Trades"}},"legend":{"tracegroupgap":0},"title":{"text":"Result of each trade in R (1R = the planned risk)"},"barmode":"relative","height":380},                        {"responsive": true}                    )                };            </script>        </div>
+<h2>By period (choose on build and confirm; final only checks)</h2><style type="text/css">
+</style>
+<table id="T_9a157">
+  <thead>
+    <tr>
+      <th class="blank level0" >&nbsp;</th>
+      <th id="T_9a157_level0_col0" class="col_heading level0 col0" >trades</th>
+      <th id="T_9a157_level0_col1" class="col_heading level0 col1" >win_rate</th>
+      <th id="T_9a157_level0_col2" class="col_heading level0 col2" >avg_R</th>
+      <th id="T_9a157_level0_col3" class="col_heading level0 col3" >median_R</th>
+      <th id="T_9a157_level0_col4" class="col_heading level0 col4" >total_R</th>
+      <th id="T_9a157_level0_col5" class="col_heading level0 col5" >avg_return</th>
+      <th id="T_9a157_level0_col6" class="col_heading level0 col6" >profit_factor</th>
+      <th id="T_9a157_level0_col7" class="col_heading level0 col7" >avg_days</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th id="T_9a157_level0_row0" class="row_heading level0 row0" >build</th>
+      <td id="T_9a157_row0_col0" class="data row0 col0" >150</td>
+      <td id="T_9a157_row0_col1" class="data row0 col1" >35%</td>
+      <td id="T_9a157_row0_col2" class="data row0 col2" >+0.17</td>
+      <td id="T_9a157_row0_col3" class="data row0 col3" >-1.02</td>
+      <td id="T_9a157_row0_col4" class="data row0 col4" >+25.5</td>
+      <td id="T_9a157_row0_col5" class="data row0 col5" >+0.28%</td>
+      <td id="T_9a157_row0_col6" class="data row0 col6" >1.15</td>
+      <td id="T_9a157_row0_col7" class="data row0 col7" >9</td>
+    </tr>
+    <tr>
+      <th id="T_9a157_level0_row1" class="row_heading level0 row1" >confirm</th>
+      <td id="T_9a157_row1_col0" class="data row1 col0" >117</td>
+      <td id="T_9a157_row1_col1" class="data row1 col1" >43%</td>
+      <td id="T_9a157_row1_col2" class="data row1 col2" >+0.38</td>
+      <td id="T_9a157_row1_col3" class="data row1 col3" >-0.36</td>
+      <td id="T_9a157_row1_col4" class="data row1 col4" >+44.4</td>
+      <td id="T_9a157_row1_col5" class="data row1 col5" >+1.16%</td>
+      <td id="T_9a157_row1_col6" class="data row1 col6" >1.80</td>
+      <td id="T_9a157_row1_col7" class="data row1 col7" >8</td>
+    </tr>
+    <tr>
+      <th id="T_9a157_level0_row2" class="row_heading level0 row2" >final</th>
+      <td id="T_9a157_row2_col0" class="data row2 col0" >37</td>
+      <td id="T_9a157_row2_col1" class="data row2 col1" >46%</td>
+      <td id="T_9a157_row2_col2" class="data row2 col2" >+0.86</td>
+      <td id="T_9a157_row2_col3" class="data row2 col3" >-0.31</td>
+      <td id="T_9a157_row2_col4" class="data row2 col4" >+31.7</td>
+      <td id="T_9a157_row2_col5" class="data row2 col5" >+1.54%</td>
+      <td id="T_9a157_row2_col6" class="data row2 col6" >1.92</td>
+      <td id="T_9a157_row2_col7" class="data row2 col7" >8</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>By exit type</h2><style type="text/css">
+</style>
+<table id="T_6fffe">
+  <thead>
+    <tr>
+      <th class="blank level0" >&nbsp;</th>
+      <th id="T_6fffe_level0_col0" class="col_heading level0 col0" >trades</th>
+      <th id="T_6fffe_level0_col1" class="col_heading level0 col1" >win_rate</th>
+      <th id="T_6fffe_level0_col2" class="col_heading level0 col2" >avg_R</th>
+      <th id="T_6fffe_level0_col3" class="col_heading level0 col3" >median_R</th>
+      <th id="T_6fffe_level0_col4" class="col_heading level0 col4" >total_R</th>
+      <th id="T_6fffe_level0_col5" class="col_heading level0 col5" >avg_return</th>
+      <th id="T_6fffe_level0_col6" class="col_heading level0 col6" >profit_factor</th>
+      <th id="T_6fffe_level0_col7" class="col_heading level0 col7" >avg_days</th>
+    </tr>
+    <tr>
+      <th class="index_name level0" >exit_type</th>
+      <th class="blank col0" >&nbsp;</th>
+      <th class="blank col1" >&nbsp;</th>
+      <th class="blank col2" >&nbsp;</th>
+      <th class="blank col3" >&nbsp;</th>
+      <th class="blank col4" >&nbsp;</th>
+      <th class="blank col5" >&nbsp;</th>
+      <th class="blank col6" >&nbsp;</th>
+      <th class="blank col7" >&nbsp;</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th id="T_6fffe_level0_row0" class="row_heading level0 row0" >stop</th>
+      <td id="T_6fffe_row0_col0" class="data row0 col0" >128</td>
+      <td id="T_6fffe_row0_col1" class="data row0 col1" >0%</td>
+      <td id="T_6fffe_row0_col2" class="data row0 col2" >-1.09</td>
+      <td id="T_6fffe_row0_col3" class="data row0 col3" >-1.07</td>
+      <td id="T_6fffe_row0_col4" class="data row0 col4" >-139.1</td>
+      <td id="T_6fffe_row0_col5" class="data row0 col5" >-3.41%</td>
+      <td id="T_6fffe_row0_col6" class="data row0 col6" >0.00</td>
+      <td id="T_6fffe_row0_col7" class="data row0 col7" >4</td>
+    </tr>
+    <tr>
+      <th id="T_6fffe_level0_row1" class="row_heading level0 row1" >trailing stop</th>
+      <td id="T_6fffe_row1_col0" class="data row1 col0" >176</td>
+      <td id="T_6fffe_row1_col1" class="data row1 col1" >68%</td>
+      <td id="T_6fffe_row1_col2" class="data row1 col2" >+1.37</td>
+      <td id="T_6fffe_row1_col3" class="data row1 col3" >+0.48</td>
+      <td id="T_6fffe_row1_col4" class="data row1 col4" >+240.8</td>
+      <td id="T_6fffe_row1_col5" class="data row1 col5" >+3.82%</td>
+      <td id="T_6fffe_row1_col6" class="data row1 col6" >9.23</td>
+      <td id="T_6fffe_row1_col7" class="data row1 col7" >11</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>By entry year</h2><div style="height:360px; width:100%;">                            <div id="91046581-fe44-45a4-ae9e-cef556b7fa1d" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script>                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("91046581-fe44-45a4-ae9e-cef556b7fa1d")) {                    Plotly.newPlot(                        "91046581-fe44-45a4-ae9e-cef556b7fa1d",                        [{"customdata":{"dtype":"f8","bdata":"AAAAAAAALkCamZmZmZnZP4lOqFMH5I+\u002fAAAAAAAAIEAAAAAAAADAP3TYdGbeo9U\u002fAAAAAAAAN0DqTW9605veP5hBXqjdEOI\u002fAAAAAAAAVUD0PM\u002fzPM\u002fTP3mHzBGDvrW\u002fAAAAAAAANECamZmZmZnZPxh1ZKfjeus\u002fAAAAAACATEBDeQ3lNZTXP1rHhRd6oJO\u002fAAAAAAAATkDv7u7u7u7eP8GFXbV8Q+g\u002fAAAAAAAAMkA5juM4juPYP0T2Q9jmFuk\u002fAAAAAAAAM0B5DeU1lNfgP9bpv4e6s+0\u002f","shape":"9, 3"},"hovertemplate":"year=%{x}\u003cbr\u003etotal_R=%{y}\u003cbr\u003etrades=%{customdata[0]}\u003cbr\u003ewin_rate=%{customdata[1]}\u003cbr\u003eavg_R=%{customdata[2]}\u003cextra\u003e\u003c\u002fextra\u003e","legendgroup":"","marker":{"color":"#636efa","pattern":{"shape":""}},"name":"","orientation":"v","showlegend":false,"textposition":"auto","x":{"dtype":"i4","bdata":"4gcAAOMHAADkBwAA5QcAAOYHAADnBwAA6AcAAOkHAADqBwAA"},"xaxis":"x","y":{"dtype":"f8","bdata":"oMlt3sblzb902HRm3qMFQEp+B6I++ClAz3FcBwyKHMAvyZ5IziwxQIwl87zsevG\u002fZa0H6kS\u002fRkAMdUyzwzksQNfymcC2ojFA"},"yaxis":"y","type":"bar"}],                        {"template":{"data":{"histogram2dcontour":[{"type":"histogram2dcontour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"choropleth":[{"type":"choropleth","colorbar":{"outlinewidth":0,"ticks":""}}],"histogram2d":[{"type":"histogram2d","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"heatmap":[{"type":"heatmap","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"contourcarpet":[{"type":"contourcarpet","colorbar":{"outlinewidth":0,"ticks":""}}],"contour":[{"type":"contour","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"surface":[{"type":"surface","colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]}],"mesh3d":[{"type":"mesh3d","colorbar":{"outlinewidth":0,"ticks":""}}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"parcoords":[{"type":"parcoords","line":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolargl":[{"type":"scatterpolargl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"scattergeo":[{"type":"scattergeo","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterpolar":[{"type":"scatterpolar","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"scattergl":[{"type":"scattergl","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatter3d":[{"type":"scatter3d","line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattermap":[{"type":"scattermap","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scatterternary":[{"type":"scatterternary","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"scattercarpet":[{"type":"scattercarpet","marker":{"colorbar":{"outlinewidth":0,"ticks":""}}}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}],"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"pie":[{"automargin":true,"type":"pie"}]},"layout":{"autotypenumbers":"strict","colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"hovermode":"closest","hoverlabel":{"align":"left"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"bgcolor":"#E5ECF6","angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"ternary":{"bgcolor":"#E5ECF6","aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]]},"xaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"yaxis":{"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","automargin":true,"zerolinewidth":2},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white","gridwidth":2}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"geo":{"bgcolor":"white","landcolor":"#E5ECF6","subunitcolor":"white","showland":true,"showlakes":true,"lakecolor":"white"},"title":{"x":0.05}}},"xaxis":{"anchor":"y","domain":[0.0,1.0],"title":{"text":"year"}},"yaxis":{"anchor":"x","domain":[0.0,1.0],"title":{"text":"total_R"}},"legend":{"tracegroupgap":0},"title":{"text":"Total R by entry year"},"barmode":"relative","height":360},                        {"responsive": true}                    )                };            </script>        </div><style type="text/css">
+</style>
+<table id="T_02326">
+  <thead>
+    <tr>
+      <th class="blank level0" >&nbsp;</th>
+      <th id="T_02326_level0_col0" class="col_heading level0 col0" >trades</th>
+      <th id="T_02326_level0_col1" class="col_heading level0 col1" >win_rate</th>
+      <th id="T_02326_level0_col2" class="col_heading level0 col2" >avg_R</th>
+      <th id="T_02326_level0_col3" class="col_heading level0 col3" >median_R</th>
+      <th id="T_02326_level0_col4" class="col_heading level0 col4" >total_R</th>
+      <th id="T_02326_level0_col5" class="col_heading level0 col5" >avg_return</th>
+      <th id="T_02326_level0_col6" class="col_heading level0 col6" >profit_factor</th>
+      <th id="T_02326_level0_col7" class="col_heading level0 col7" >avg_days</th>
+    </tr>
+    <tr>
+      <th class="index_name level0" >year</th>
+      <th class="blank col0" >&nbsp;</th>
+      <th class="blank col1" >&nbsp;</th>
+      <th class="blank col2" >&nbsp;</th>
+      <th class="blank col3" >&nbsp;</th>
+      <th class="blank col4" >&nbsp;</th>
+      <th class="blank col5" >&nbsp;</th>
+      <th class="blank col6" >&nbsp;</th>
+      <th class="blank col7" >&nbsp;</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th id="T_02326_level0_row0" class="row_heading level0 row0" >2018</th>
+      <td id="T_02326_row0_col0" class="data row0 col0" >15</td>
+      <td id="T_02326_row0_col1" class="data row0 col1" >40%</td>
+      <td id="T_02326_row0_col2" class="data row0 col2" >-0.02</td>
+      <td id="T_02326_row0_col3" class="data row0 col3" >-1.06</td>
+      <td id="T_02326_row0_col4" class="data row0 col4" >-0.2</td>
+      <td id="T_02326_row0_col5" class="data row0 col5" >-0.52%</td>
+      <td id="T_02326_row0_col6" class="data row0 col6" >0.67</td>
+      <td id="T_02326_row0_col7" class="data row0 col7" >7</td>
+    </tr>
+    <tr>
+      <th id="T_02326_level0_row1" class="row_heading level0 row1" >2019</th>
+      <td id="T_02326_row1_col0" class="data row1 col0" >8</td>
+      <td id="T_02326_row1_col1" class="data row1 col1" >12%</td>
+      <td id="T_02326_row1_col2" class="data row1 col2" >+0.34</td>
+      <td id="T_02326_row1_col3" class="data row1 col3" >-0.82</td>
+      <td id="T_02326_row1_col4" class="data row1 col4" >+2.7</td>
+      <td id="T_02326_row1_col5" class="data row1 col5" >+0.96%</td>
+      <td id="T_02326_row1_col6" class="data row1 col6" >1.57</td>
+      <td id="T_02326_row1_col7" class="data row1 col7" >12</td>
+    </tr>
+    <tr>
+      <th id="T_02326_level0_row2" class="row_heading level0 row2" >2020</th>
+      <td id="T_02326_row2_col0" class="data row2 col0" >23</td>
+      <td id="T_02326_row2_col1" class="data row2 col1" >48%</td>
+      <td id="T_02326_row2_col2" class="data row2 col2" >+0.56</td>
+      <td id="T_02326_row2_col3" class="data row2 col3" >-0.02</td>
+      <td id="T_02326_row2_col4" class="data row2 col4" >+13.0</td>
+      <td id="T_02326_row2_col5" class="data row2 col5" >+2.22%</td>
+      <td id="T_02326_row2_col6" class="data row2 col6" >2.95</td>
+      <td id="T_02326_row2_col7" class="data row2 col7" >8</td>
+    </tr>
+    <tr>
+      <th id="T_02326_level0_row3" class="row_heading level0 row3" >2021</th>
+      <td id="T_02326_row3_col0" class="data row3 col0" >84</td>
+      <td id="T_02326_row3_col1" class="data row3 col1" >31%</td>
+      <td id="T_02326_row3_col2" class="data row3 col2" >-0.08</td>
+      <td id="T_02326_row3_col3" class="data row3 col3" >-1.03</td>
+      <td id="T_02326_row3_col4" class="data row3 col4" >-7.1</td>
+      <td id="T_02326_row3_col5" class="data row3 col5" >-0.68%</td>
+      <td id="T_02326_row3_col6" class="data row3 col6" >0.70</td>
+      <td id="T_02326_row3_col7" class="data row3 col7" >8</td>
+    </tr>
+    <tr>
+      <th id="T_02326_level0_row4" class="row_heading level0 row4" >2022</th>
+      <td id="T_02326_row4_col0" class="data row4 col0" >20</td>
+      <td id="T_02326_row4_col1" class="data row4 col1" >40%</td>
+      <td id="T_02326_row4_col2" class="data row4 col2" >+0.86</td>
+      <td id="T_02326_row4_col3" class="data row4 col3" >-1.04</td>
+      <td id="T_02326_row4_col4" class="data row4 col4" >+17.2</td>
+      <td id="T_02326_row4_col5" class="data row4 col5" >+2.39%</td>
+      <td id="T_02326_row4_col6" class="data row4 col6" >2.46</td>
+      <td id="T_02326_row4_col7" class="data row4 col7" >10</td>
+    </tr>
+    <tr>
+      <th id="T_02326_level0_row5" class="row_heading level0 row5" >2023</th>
+      <td id="T_02326_row5_col0" class="data row5 col0" >57</td>
+      <td id="T_02326_row5_col1" class="data row5 col1" >37%</td>
+      <td id="T_02326_row5_col2" class="data row5 col2" >-0.02</td>
+      <td id="T_02326_row5_col3" class="data row5 col3" >-1.04</td>
+      <td id="T_02326_row5_col4" class="data row5 col4" >-1.1</td>
+      <td id="T_02326_row5_col5" class="data row5 col5" >+0.25%</td>
+      <td id="T_02326_row5_col6" class="data row5 col6" >1.18</td>
+      <td id="T_02326_row5_col7" class="data row5 col7" >7</td>
+    </tr>
+    <tr>
+      <th id="T_02326_level0_row6" class="row_heading level0 row6" >2024</th>
+      <td id="T_02326_row6_col0" class="data row6 col0" >60</td>
+      <td id="T_02326_row6_col1" class="data row6 col1" >48%</td>
+      <td id="T_02326_row6_col2" class="data row6 col2" >+0.76</td>
+      <td id="T_02326_row6_col3" class="data row6 col3" >-0.16</td>
+      <td id="T_02326_row6_col4" class="data row6 col4" >+45.5</td>
+      <td id="T_02326_row6_col5" class="data row6 col5" >+2.03%</td>
+      <td id="T_02326_row6_col6" class="data row6 col6" >2.32</td>
+      <td id="T_02326_row6_col7" class="data row6 col7" >9</td>
+    </tr>
+    <tr>
+      <th id="T_02326_level0_row7" class="row_heading level0 row7" >2025</th>
+      <td id="T_02326_row7_col0" class="data row7 col0" >18</td>
+      <td id="T_02326_row7_col1" class="data row7 col1" >39%</td>
+      <td id="T_02326_row7_col2" class="data row7 col2" >+0.78</td>
+      <td id="T_02326_row7_col3" class="data row7 col3" >-0.70</td>
+      <td id="T_02326_row7_col4" class="data row7 col4" >+14.1</td>
+      <td id="T_02326_row7_col5" class="data row7 col5" >+1.78%</td>
+      <td id="T_02326_row7_col6" class="data row7 col6" >2.18</td>
+      <td id="T_02326_row7_col7" class="data row7 col7" >8</td>
+    </tr>
+    <tr>
+      <th id="T_02326_level0_row8" class="row_heading level0 row8" >2026</th>
+      <td id="T_02326_row8_col0" class="data row8 col0" >19</td>
+      <td id="T_02326_row8_col1" class="data row8 col1" >53%</td>
+      <td id="T_02326_row8_col2" class="data row8 col2" >+0.93</td>
+      <td id="T_02326_row8_col3" class="data row8 col3" >+0.10</td>
+      <td id="T_02326_row8_col4" class="data row8 col4" >+17.6</td>
+      <td id="T_02326_row8_col5" class="data row8 col5" >+1.32%</td>
+      <td id="T_02326_row8_col6" class="data row8 col6" >1.69</td>
+      <td id="T_02326_row8_col7" class="data row8 col7" >8</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>By sector</h2><style type="text/css">
+</style>
+<table id="T_2a5f3">
+  <thead>
+    <tr>
+      <th class="blank level0" >&nbsp;</th>
+      <th id="T_2a5f3_level0_col0" class="col_heading level0 col0" >trades</th>
+      <th id="T_2a5f3_level0_col1" class="col_heading level0 col1" >win_rate</th>
+      <th id="T_2a5f3_level0_col2" class="col_heading level0 col2" >avg_R</th>
+      <th id="T_2a5f3_level0_col3" class="col_heading level0 col3" >median_R</th>
+      <th id="T_2a5f3_level0_col4" class="col_heading level0 col4" >total_R</th>
+      <th id="T_2a5f3_level0_col5" class="col_heading level0 col5" >avg_return</th>
+      <th id="T_2a5f3_level0_col6" class="col_heading level0 col6" >profit_factor</th>
+      <th id="T_2a5f3_level0_col7" class="col_heading level0 col7" >avg_days</th>
+    </tr>
+    <tr>
+      <th class="index_name level0" >sector</th>
+      <th class="blank col0" >&nbsp;</th>
+      <th class="blank col1" >&nbsp;</th>
+      <th class="blank col2" >&nbsp;</th>
+      <th class="blank col3" >&nbsp;</th>
+      <th class="blank col4" >&nbsp;</th>
+      <th class="blank col5" >&nbsp;</th>
+      <th class="blank col6" >&nbsp;</th>
+      <th class="blank col7" >&nbsp;</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th id="T_2a5f3_level0_row0" class="row_heading level0 row0" >Capital Goods</th>
+      <td id="T_2a5f3_row0_col0" class="data row0 col0" >47</td>
+      <td id="T_2a5f3_row0_col1" class="data row0 col1" >43%</td>
+      <td id="T_2a5f3_row0_col2" class="data row0 col2" >+0.10</td>
+      <td id="T_2a5f3_row0_col3" class="data row0 col3" >-0.67</td>
+      <td id="T_2a5f3_row0_col4" class="data row0 col4" >+4.9</td>
+      <td id="T_2a5f3_row0_col5" class="data row0 col5" >+0.40%</td>
+      <td id="T_2a5f3_row0_col6" class="data row0 col6" >1.21</td>
+      <td id="T_2a5f3_row0_col7" class="data row0 col7" >7</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row1" class="row_heading level0 row1" >Financial Services</th>
+      <td id="T_2a5f3_row1_col0" class="data row1 col0" >40</td>
+      <td id="T_2a5f3_row1_col1" class="data row1 col1" >45%</td>
+      <td id="T_2a5f3_row1_col2" class="data row1 col2" >+0.86</td>
+      <td id="T_2a5f3_row1_col3" class="data row1 col3" >-0.17</td>
+      <td id="T_2a5f3_row1_col4" class="data row1 col4" >+34.3</td>
+      <td id="T_2a5f3_row1_col5" class="data row1 col5" >+1.71%</td>
+      <td id="T_2a5f3_row1_col6" class="data row1 col6" >2.40</td>
+      <td id="T_2a5f3_row1_col7" class="data row1 col7" >9</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row2" class="row_heading level0 row2" >Healthcare</th>
+      <td id="T_2a5f3_row2_col0" class="data row2 col0" >29</td>
+      <td id="T_2a5f3_row2_col1" class="data row2 col1" >48%</td>
+      <td id="T_2a5f3_row2_col2" class="data row2 col2" >+0.52</td>
+      <td id="T_2a5f3_row2_col3" class="data row2 col3" >-0.31</td>
+      <td id="T_2a5f3_row2_col4" class="data row2 col4" >+15.1</td>
+      <td id="T_2a5f3_row2_col5" class="data row2 col5" >+1.78%</td>
+      <td id="T_2a5f3_row2_col6" class="data row2 col6" >2.53</td>
+      <td id="T_2a5f3_row2_col7" class="data row2 col7" >9</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row3" class="row_heading level0 row3" >Automobile and Auto Components</th>
+      <td id="T_2a5f3_row3_col0" class="data row3 col0" >28</td>
+      <td id="T_2a5f3_row3_col1" class="data row3 col1" >50%</td>
+      <td id="T_2a5f3_row3_col2" class="data row3 col2" >+0.13</td>
+      <td id="T_2a5f3_row3_col3" class="data row3 col3" >-0.09</td>
+      <td id="T_2a5f3_row3_col4" class="data row3 col4" >+3.6</td>
+      <td id="T_2a5f3_row3_col5" class="data row3 col5" >+0.10%</td>
+      <td id="T_2a5f3_row3_col6" class="data row3 col6" >1.05</td>
+      <td id="T_2a5f3_row3_col7" class="data row3 col7" >7</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row4" class="row_heading level0 row4" >Oil Gas & Consumable Fuels</th>
+      <td id="T_2a5f3_row4_col0" class="data row4 col0" >25</td>
+      <td id="T_2a5f3_row4_col1" class="data row4 col1" >28%</td>
+      <td id="T_2a5f3_row4_col2" class="data row4 col2" >-0.33</td>
+      <td id="T_2a5f3_row4_col3" class="data row4 col3" >-1.06</td>
+      <td id="T_2a5f3_row4_col4" class="data row4 col4" >-8.1</td>
+      <td id="T_2a5f3_row4_col5" class="data row4 col5" >-1.05%</td>
+      <td id="T_2a5f3_row4_col6" class="data row4 col6" >0.43</td>
+      <td id="T_2a5f3_row4_col7" class="data row4 col7" >7</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row5" class="row_heading level0 row5" >Information Technology</th>
+      <td id="T_2a5f3_row5_col0" class="data row5 col0" >22</td>
+      <td id="T_2a5f3_row5_col1" class="data row5 col1" >32%</td>
+      <td id="T_2a5f3_row5_col2" class="data row5 col2" >+0.01</td>
+      <td id="T_2a5f3_row5_col3" class="data row5 col3" >-0.75</td>
+      <td id="T_2a5f3_row5_col4" class="data row5 col4" >+0.3</td>
+      <td id="T_2a5f3_row5_col5" class="data row5 col5" >-0.21%</td>
+      <td id="T_2a5f3_row5_col6" class="data row5 col6" >0.85</td>
+      <td id="T_2a5f3_row5_col7" class="data row5 col7" >8</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row6" class="row_heading level0 row6" >Fast Moving Consumer Goods</th>
+      <td id="T_2a5f3_row6_col0" class="data row6 col0" >19</td>
+      <td id="T_2a5f3_row6_col1" class="data row6 col1" >32%</td>
+      <td id="T_2a5f3_row6_col2" class="data row6 col2" >+0.62</td>
+      <td id="T_2a5f3_row6_col3" class="data row6 col3" >-1.06</td>
+      <td id="T_2a5f3_row6_col4" class="data row6 col4" >+11.8</td>
+      <td id="T_2a5f3_row6_col5" class="data row6 col5" >+2.52%</td>
+      <td id="T_2a5f3_row6_col6" class="data row6 col6" >2.70</td>
+      <td id="T_2a5f3_row6_col7" class="data row6 col7" >8</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row7" class="row_heading level0 row7" >Chemicals</th>
+      <td id="T_2a5f3_row7_col0" class="data row7 col0" >16</td>
+      <td id="T_2a5f3_row7_col1" class="data row7 col1" >19%</td>
+      <td id="T_2a5f3_row7_col2" class="data row7 col2" >+0.28</td>
+      <td id="T_2a5f3_row7_col3" class="data row7 col3" >-1.05</td>
+      <td id="T_2a5f3_row7_col4" class="data row7 col4" >+4.5</td>
+      <td id="T_2a5f3_row7_col5" class="data row7 col5" >+0.06%</td>
+      <td id="T_2a5f3_row7_col6" class="data row7 col6" >1.02</td>
+      <td id="T_2a5f3_row7_col7" class="data row7 col7" >6</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row8" class="row_heading level0 row8" >Telecommunication</th>
+      <td id="T_2a5f3_row8_col0" class="data row8 col0" >13</td>
+      <td id="T_2a5f3_row8_col1" class="data row8 col1" >31%</td>
+      <td id="T_2a5f3_row8_col2" class="data row8 col2" >-0.44</td>
+      <td id="T_2a5f3_row8_col3" class="data row8 col3" >-1.03</td>
+      <td id="T_2a5f3_row8_col4" class="data row8 col4" >-5.7</td>
+      <td id="T_2a5f3_row8_col5" class="data row8 col5" >-2.59%</td>
+      <td id="T_2a5f3_row8_col6" class="data row8 col6" >0.28</td>
+      <td id="T_2a5f3_row8_col7" class="data row8 col7" >10</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row9" class="row_heading level0 row9" >Metals & Mining</th>
+      <td id="T_2a5f3_row9_col0" class="data row9 col0" >12</td>
+      <td id="T_2a5f3_row9_col1" class="data row9 col1" >58%</td>
+      <td id="T_2a5f3_row9_col2" class="data row9 col2" >+0.99</td>
+      <td id="T_2a5f3_row9_col3" class="data row9 col3" >+0.57</td>
+      <td id="T_2a5f3_row9_col4" class="data row9 col4" >+11.9</td>
+      <td id="T_2a5f3_row9_col5" class="data row9 col5" >+4.12%</td>
+      <td id="T_2a5f3_row9_col6" class="data row9 col6" >3.62</td>
+      <td id="T_2a5f3_row9_col7" class="data row9 col7" >12</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row10" class="row_heading level0 row10" >Power</th>
+      <td id="T_2a5f3_row10_col0" class="data row10 col0" >11</td>
+      <td id="T_2a5f3_row10_col1" class="data row10 col1" >36%</td>
+      <td id="T_2a5f3_row10_col2" class="data row10 col2" >+1.72</td>
+      <td id="T_2a5f3_row10_col3" class="data row10 col3" >-1.02</td>
+      <td id="T_2a5f3_row10_col4" class="data row10 col4" >+19.0</td>
+      <td id="T_2a5f3_row10_col5" class="data row10 col5" >+2.38%</td>
+      <td id="T_2a5f3_row10_col6" class="data row10 col6" >1.99</td>
+      <td id="T_2a5f3_row10_col7" class="data row10 col7" >11</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row11" class="row_heading level0 row11" >Construction</th>
+      <td id="T_2a5f3_row11_col0" class="data row11 col0" >10</td>
+      <td id="T_2a5f3_row11_col1" class="data row11 col1" >40%</td>
+      <td id="T_2a5f3_row11_col2" class="data row11 col2" >+0.23</td>
+      <td id="T_2a5f3_row11_col3" class="data row11 col3" >-0.79</td>
+      <td id="T_2a5f3_row11_col4" class="data row11 col4" >+2.3</td>
+      <td id="T_2a5f3_row11_col5" class="data row11 col5" >+1.14%</td>
+      <td id="T_2a5f3_row11_col6" class="data row11 col6" >1.70</td>
+      <td id="T_2a5f3_row11_col7" class="data row11 col7" >9</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row12" class="row_heading level0 row12" >Consumer Durables</th>
+      <td id="T_2a5f3_row12_col0" class="data row12 col0" >8</td>
+      <td id="T_2a5f3_row12_col1" class="data row12 col1" >50%</td>
+      <td id="T_2a5f3_row12_col2" class="data row12 col2" >+1.00</td>
+      <td id="T_2a5f3_row12_col3" class="data row12 col3" >-0.34</td>
+      <td id="T_2a5f3_row12_col4" class="data row12 col4" >+8.0</td>
+      <td id="T_2a5f3_row12_col5" class="data row12 col5" >+3.07%</td>
+      <td id="T_2a5f3_row12_col6" class="data row12 col6" >3.24</td>
+      <td id="T_2a5f3_row12_col7" class="data row12 col7" >9</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row13" class="row_heading level0 row13" >Services</th>
+      <td id="T_2a5f3_row13_col0" class="data row13 col0" >7</td>
+      <td id="T_2a5f3_row13_col1" class="data row13 col1" >29%</td>
+      <td id="T_2a5f3_row13_col2" class="data row13 col2" >+0.36</td>
+      <td id="T_2a5f3_row13_col3" class="data row13 col3" >-0.59</td>
+      <td id="T_2a5f3_row13_col4" class="data row13 col4" >+2.5</td>
+      <td id="T_2a5f3_row13_col5" class="data row13 col5" >+0.66%</td>
+      <td id="T_2a5f3_row13_col6" class="data row13 col6" >1.44</td>
+      <td id="T_2a5f3_row13_col7" class="data row13 col7" >9</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row14" class="row_heading level0 row14" >Consumer Services</th>
+      <td id="T_2a5f3_row14_col0" class="data row14 col0" >6</td>
+      <td id="T_2a5f3_row14_col1" class="data row14 col1" >17%</td>
+      <td id="T_2a5f3_row14_col2" class="data row14 col2" >-0.68</td>
+      <td id="T_2a5f3_row14_col3" class="data row14 col3" >-0.89</td>
+      <td id="T_2a5f3_row14_col4" class="data row14 col4" >-4.1</td>
+      <td id="T_2a5f3_row14_col5" class="data row14 col5" >-1.64%</td>
+      <td id="T_2a5f3_row14_col6" class="data row14 col6" >0.02</td>
+      <td id="T_2a5f3_row14_col7" class="data row14 col7" >6</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row15" class="row_heading level0 row15" >Textiles</th>
+      <td id="T_2a5f3_row15_col0" class="data row15 col0" >5</td>
+      <td id="T_2a5f3_row15_col1" class="data row15 col1" >0%</td>
+      <td id="T_2a5f3_row15_col2" class="data row15 col2" >-1.05</td>
+      <td id="T_2a5f3_row15_col3" class="data row15 col3" >-1.06</td>
+      <td id="T_2a5f3_row15_col4" class="data row15 col4" >-5.3</td>
+      <td id="T_2a5f3_row15_col5" class="data row15 col5" >-4.00%</td>
+      <td id="T_2a5f3_row15_col6" class="data row15 col6" >0.00</td>
+      <td id="T_2a5f3_row15_col7" class="data row15 col7" >3</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row16" class="row_heading level0 row16" >Realty</th>
+      <td id="T_2a5f3_row16_col0" class="data row16 col0" >4</td>
+      <td id="T_2a5f3_row16_col1" class="data row16 col1" >50%</td>
+      <td id="T_2a5f3_row16_col2" class="data row16 col2" >+0.48</td>
+      <td id="T_2a5f3_row16_col3" class="data row16 col3" >-0.14</td>
+      <td id="T_2a5f3_row16_col4" class="data row16 col4" >+1.9</td>
+      <td id="T_2a5f3_row16_col5" class="data row16 col5" >+1.83%</td>
+      <td id="T_2a5f3_row16_col6" class="data row16 col6" >2.26</td>
+      <td id="T_2a5f3_row16_col7" class="data row16 col7" >12</td>
+    </tr>
+    <tr>
+      <th id="T_2a5f3_level0_row17" class="row_heading level0 row17" >Construction Materials</th>
+      <td id="T_2a5f3_row17_col0" class="data row17 col0" >2</td>
+      <td id="T_2a5f3_row17_col1" class="data row17 col1" >100%</td>
+      <td id="T_2a5f3_row17_col2" class="data row17 col2" >+2.48</td>
+      <td id="T_2a5f3_row17_col3" class="data row17 col3" >+2.48</td>
+      <td id="T_2a5f3_row17_col4" class="data row17 col4" >+5.0</td>
+      <td id="T_2a5f3_row17_col5" class="data row17 col5" >+7.98%</td>
+      <td id="T_2a5f3_row17_col6" class="data row17 col6" >-</td>
+      <td id="T_2a5f3_row17_col7" class="data row17 col7" >14</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Sensitivity (same stocks, other settings)</h2>
+<p>Shown to check the result is not a lucky setting. Choosing the best row here and calling it the strategy would
+overfit.</p><style type="text/css">
+</style>
+<table id="T_8da00">
+  <thead>
+    <tr>
+      <th class="blank level0" >&nbsp;</th>
+      <th id="T_8da00_level0_col0" class="col_heading level0 col0" >min_rr</th>
+      <th id="T_8da00_level0_col1" class="col_heading level0 col1" >trail_bars</th>
+      <th id="T_8da00_level0_col2" class="col_heading level0 col2" >trades</th>
+      <th id="T_8da00_level0_col3" class="col_heading level0 col3" >win_rate</th>
+      <th id="T_8da00_level0_col4" class="col_heading level0 col4" >avg_R</th>
+      <th id="T_8da00_level0_col5" class="col_heading level0 col5" >median_R</th>
+      <th id="T_8da00_level0_col6" class="col_heading level0 col6" >total_R</th>
+      <th id="T_8da00_level0_col7" class="col_heading level0 col7" >avg_return</th>
+      <th id="T_8da00_level0_col8" class="col_heading level0 col8" >profit_factor</th>
+      <th id="T_8da00_level0_col9" class="col_heading level0 col9" >avg_days</th>
+    </tr>
+  </thead>
+  <tbody>
+  </tbody>
+</table>
+
+<h2>Best and worst stocks (total return, all-in)</h2>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>symbol</th>
+      <th>from</th>
+      <th>to</th>
+      <th>signals_passed_1to3</th>
+      <th>trades</th>
+      <th>total_return</th>
+      <th>cagr</th>
+      <th>max_drawdown</th>
+      <th>win_rate</th>
+      <th>still_open</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>GODFRYPHLP</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>2</td>
+      <td>0.697344</td>
+      <td>0.061359</td>
+      <td>-0.084991</td>
+      <td>1.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>PARADEEP</td>
+      <td>2023-07-03</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>2</td>
+      <td>0.320098</td>
+      <td>0.085526</td>
+      <td>-0.054356</td>
+      <td>0.500000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>ADANIGREEN</td>
+      <td>2019-08-01</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>2</td>
+      <td>0.317767</td>
+      <td>0.038499</td>
+      <td>-0.077206</td>
+      <td>0.500000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>MCX</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>4</td>
+      <td>3</td>
+      <td>0.256994</td>
+      <td>0.026079</td>
+      <td>-0.084556</td>
+      <td>0.666667</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>AMBER</td>
+      <td>2019-03-01</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>2</td>
+      <td>0.255364</td>
+      <td>0.029884</td>
+      <td>-0.065085</td>
+      <td>0.500000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>SYNGENE</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>3</td>
+      <td>2</td>
+      <td>0.250475</td>
+      <td>0.025478</td>
+      <td>-0.044681</td>
+      <td>1.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>VEDL</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>1</td>
+      <td>0.239347</td>
+      <td>0.024447</td>
+      <td>-0.064827</td>
+      <td>1.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>DIVISLAB</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>3</td>
+      <td>1</td>
+      <td>0.207504</td>
+      <td>0.021450</td>
+      <td>-0.031615</td>
+      <td>1.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>GMDCLTD</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>1</td>
+      <td>1</td>
+      <td>0.189537</td>
+      <td>0.019728</td>
+      <td>-0.080093</td>
+      <td>1.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>CEMPRO</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>1</td>
+      <td>1</td>
+      <td>0.176352</td>
+      <td>0.018450</td>
+      <td>-0.051654</td>
+      <td>1.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>INDIGO</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>3</td>
+      <td>3</td>
+      <td>0.144442</td>
+      <td>0.015302</td>
+      <td>-0.050792</td>
+      <td>0.666667</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>BEL</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>3</td>
+      <td>3</td>
+      <td>0.143654</td>
+      <td>0.015223</td>
+      <td>-0.034243</td>
+      <td>0.666667</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>ZENTEC</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>4</td>
+      <td>2</td>
+      <td>0.135307</td>
+      <td>0.014386</td>
+      <td>-0.052000</td>
+      <td>1.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>MFSL</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>4</td>
+      <td>3</td>
+      <td>0.134778</td>
+      <td>0.014333</td>
+      <td>-0.076617</td>
+      <td>0.333333</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>NATIONALUM</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>5</td>
+      <td>3</td>
+      <td>0.128918</td>
+      <td>0.013742</td>
+      <td>-0.048521</td>
+      <td>0.666667</td>
+      <td>False</td>
+    </tr>
+  </tbody>
+</table><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>symbol</th>
+      <th>from</th>
+      <th>to</th>
+      <th>signals_passed_1to3</th>
+      <th>trades</th>
+      <th>total_return</th>
+      <th>cagr</th>
+      <th>max_drawdown</th>
+      <th>win_rate</th>
+      <th>still_open</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>PCBL</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>4</td>
+      <td>4</td>
+      <td>-0.141384</td>
+      <td>-0.017011</td>
+      <td>-0.159117</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>TRIDENT</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>3</td>
+      <td>3</td>
+      <td>-0.127281</td>
+      <td>-0.015207</td>
+      <td>-0.127281</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>WELCORP</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>2</td>
+      <td>-0.126004</td>
+      <td>-0.015045</td>
+      <td>-0.143565</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>LTFOODS</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>7</td>
+      <td>4</td>
+      <td>-0.116397</td>
+      <td>-0.013832</td>
+      <td>-0.123197</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>IFCI</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>1</td>
+      <td>1</td>
+      <td>-0.112756</td>
+      <td>-0.013376</td>
+      <td>-0.112756</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>HFCL</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>2</td>
+      <td>-0.108954</td>
+      <td>-0.012901</td>
+      <td>-0.110276</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>TECHNOE</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>2</td>
+      <td>-0.080470</td>
+      <td>-0.009398</td>
+      <td>-0.080470</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>RAINBOW</td>
+      <td>2023-07-03</td>
+      <td>2026-11-20</td>
+      <td>5</td>
+      <td>4</td>
+      <td>-0.078964</td>
+      <td>-0.024014</td>
+      <td>-0.078964</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>NAVA</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>4</td>
+      <td>1</td>
+      <td>-0.075868</td>
+      <td>-0.008842</td>
+      <td>-0.082085</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>TEJASNET</td>
+      <td>2018-08-01</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>2</td>
+      <td>-0.072422</td>
+      <td>-0.009013</td>
+      <td>-0.177382</td>
+      <td>0.500000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>JINDALSTEL</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>3</td>
+      <td>1</td>
+      <td>-0.068786</td>
+      <td>-0.007989</td>
+      <td>-0.104567</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>STLTECH</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>3</td>
+      <td>3</td>
+      <td>-0.067884</td>
+      <td>-0.007881</td>
+      <td>-0.080991</td>
+      <td>0.333333</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>COROMANDEL</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>3</td>
+      <td>3</td>
+      <td>-0.065375</td>
+      <td>-0.007581</td>
+      <td>-0.070256</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>ENDURANCE</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>2</td>
+      <td>2</td>
+      <td>-0.059154</td>
+      <td>-0.006840</td>
+      <td>-0.059154</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <td>BPCL</td>
+      <td>2018-01-01</td>
+      <td>2026-11-20</td>
+      <td>3</td>
+      <td>2</td>
+      <td>-0.059078</td>
+      <td>-0.006831</td>
+      <td>-0.059078</td>
+      <td>0.000000</td>
+      <td>False</td>
+    </tr>
+  </tbody>
+</table>
+</body></html>

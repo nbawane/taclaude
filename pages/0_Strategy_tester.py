@@ -17,6 +17,7 @@ from niftyta.reporting.charts import equity_figure  # noqa: E402
 from niftyta.reporting import mtf_chart  # noqa: E402
 from niftyta.reporting.lw_chart import price_chart  # noqa: E402
 from niftyta.strategies import all_strategies  # noqa: E402
+from niftyta.universe import bucket_symbols  # noqa: E402
 
 ONE, ALL = "One stock", "All stocks (shared account)"
 INDICES = ("Nifty 50", "Nifty Bank", "Nifty 500")     # can be tested like a stock
@@ -99,6 +100,12 @@ strategy = strategies[key]
 own = strategy.execute is not None     # has its own entry orders and exits
 mode = side.radio("Test on", [ONE] if own else [ONE, ALL])
 names = list(prices())                              # stocks only: used for the all-stock tests
+if mode == ALL:
+    bucket = set(bucket_symbols())
+    pick = side.radio("Stocks", ["bucket", "all"], format_func={
+        "bucket": f"Backtest bucket ({len(bucket)}: clean data since 2017)", "all": "All stored stocks"}.get)
+    if pick == "bucket":
+        names = [n for n in names if n in bucket]
 symbol = side.selectbox("Future, index or stock", list(other_bars()) + names) if mode == ONE else None
 is_index, is_future = symbol in INDICES, symbol == FUTURES
 

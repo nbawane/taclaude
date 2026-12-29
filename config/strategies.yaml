@@ -41,11 +41,18 @@ gfs_video:
                         # agreed with the user 2026-12-26); completed = the last completed week and month
   support: 38           # daily RSI must not close below this during the pullback (video: 40; set to 38 with the
                         # user on 2026-12-13 after Nifty Bank 17 May 2019, where RSI dipped to 38.2 and turned)
-  near_support: 45      # ...and must come down to this level or lower ("near 40")
+  near_support: 43      # ...and must come down to this level or lower ("near 40"; was 45, set to 43 by the user
+                        # 2026-12-28: run gfs_video_2026-12-28_2350 +0.32R/trade vs +0.29R for 45)
+  realert: true         # if the order dies (cancelled, expired or stopped), the next green turn with RSI up in the
+                        # same pullback (still above `support`) is a new signal with its own levels (agreed with
+                        # the user 2026-12-28 after ICICIBANK 30 Mar and 7 Oct 2021)
   reset_rsi: 60         # the pullback starts on the last day daily RSI closed at or above this
   lookback: 60          # days to look back for that start
   alert_valid_bars: 2   # the buy stop stays live for 2 days
-  min_rr: 3.0           # skip trades whose swing-high target is less than 3x the risk
+  min_rr: 2.5           # skip trades whose swing-high target is less than this x the risk (was 3; 2.5 chosen with the
+                        # user 2026-12-28: best average R of 0/1.5/2/2.5/3 with the trail, runs gfs_video_2026-12-28_23xx)
+  video_target: trail_1r  # trail_1r = no target, 3-candle trail once +1R is reached (decided 2026-12-28: beat booking
+                        # at the swing high on every measure); target = book at the swing high, trail after RSI 60
   trail_bars: 3         # after daily RSI closes at or above 60, trail the stop under the last N days' lows
 
 # PARKED (not used by the tester): the earlier GFS spec, docs/strategies/parked/gfs_spec_v1.md.

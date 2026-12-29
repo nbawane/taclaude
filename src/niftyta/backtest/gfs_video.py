@@ -82,6 +82,27 @@ class Setup:
     pullback_low: np.ndarray = field(default=None)  # lowest daily RSI so far in the current pullback (NaN if none)
     trigger: np.ndarray = field(default=None)       # green candle with daily RSI turning up
     low_mark: np.ndarray = field(default=None)      # the RSI low of a pullback that produced a signal
+    realert: np.ndarray = field(default=None)       # signal that is a re-alert (an earlier one in the pullback failed)
+
+
+def failed_on(o: np.ndarray, h: np.ndarray, l: np.ndarray, s: int, t: int, valid: int) -> int | None:
+    """The day the order from signal candle s died before day t, or None if it is still alive (or the trade still
+    open). Same order rules as simulate(): a buy stop above h[s] for `valid` days, cancelled if l[s] breaks first;
+    once filled, the stop at l[s]. Dies = low broke l[s] (cancelled or stopped out), or expired unfilled."""
+    filled = False
+    for k in range(s + 1, t):
+        if not filled and k <= s + valid:
+            if o[k] >= h[s]:
+                filled = True
+            elif l[k] <= l[s]:
+                return k                                      # cancelled: the low broke first
+            elif h[k] >= h[s]:
+                filled = True
+        if filled and l[k] <= l[s]:
+            return k                                          # stopped out
+        if not filled and k >= s + valid:
+            return k                                          # expired unfilled
+    return None
 
 
 def setups(daily: pd.DataFrame, cfg: dict | None = None) -> Setup:
@@ -114,7 +135,9 @@ def setups(daily: pd.DataFrame, cfg: dict | None = None) -> Setup:
         if not np.isnan(rsi[t]) and rsi[t] >= cfg["reset_rsi"]:
             last_reset, run_min = t, np.inf
 
-    used_start = -1                       # one signal per pullback
+    realert = np.zeros(n, bool)
+    again = cfg.get("realert", False) in (True, "on")
+    used_start, last_sig = -1, -1         # one signal per pullback, unless re-alerts are on
     for t in range(1, n):
         if np.isnan(rsi[t]) or np.isnan(rsi[t - 1]):
             continue
@@ -125,23 +148,30 @@ def setups(daily: pd.DataFrame, cfg: dict | None = None) -> Setup:
         # the pullback began on the last day daily RSI closed at or above 60
         start = next((k for k in range(t - 1, max(-1, t - cfg["lookback"] - 1), -1)
                       if rsi[k] >= cfg["reset_rsi"]), None)
-        if start is None or start == used_start:
+        if start is None:
             continue
+        repeat = start == used_start
+        if repeat:                        # re-alert: the earlier order in this pullback must have died first
+            died = failed_on(o, h, l, last_sig, t, cfg["alert_valid_bars"]) if again else None
+            if died is None:
+                continue
         window = rsi[start + 1:t + 1]
         if window.min() < cfg["support"] or window.min() > cfg["near_support"]:
             continue                      # went below 40, or never came near it
         low_at = start + 1 + int(window.argmin())
         low_mark[low_at] = True
-        greens = [k for k in range(low_at, t) if c[k] > o[k] and rsi[k] > rsi[k - 1]]
-        if greens:                        # not the first green candle at the turn
-            continue
-        signal[t] = True
-        used_start = start
+        if not repeat:
+            greens = [k for k in range(low_at, t) if c[k] > o[k] and rsi[k] > rsi[k - 1]]
+            if greens:                    # not the first green candle at the turn
+                continue
+        signal[t], realert[t] = True, repeat
+        used_start, last_sig = start, t
         target[t] = h[start:t + 1].max()
         risk = h[t] - l[t]
         rr[t] = (target[t] - h[t]) / risk if risk > 0 else np.nan
         alert[t] = bool(rr[t] >= cfg["min_rr"])
-    return Setup(rsi, week, month, signal, alert, target, rr, htf_ok, holding, pullback_low, trigger, low_mark)
+    return Setup(rsi, week, month, signal, alert, target, rr, htf_ok, holding, pullback_low, trigger, low_mark,
+                 realert)
 
 
 def simulate(daily: pd.DataFrame, setup: Setup, cfg: dict | None = None, costs: dict | None = None,
@@ -157,6 +187,8 @@ def simulate(daily: pd.DataFrame, setup: Setup, cfg: dict | None = None, costs: 
     o, h, l, c = (day[k].to_numpy(float) for k in ("open", "high", "low", "close"))
     dates, n, rsi = day.index, len(day), setup.rsi_day
 
+    no_target = cfg.get("video_target", "target") == "trail_1r"   # no target: 3-candle trail from +1R
+    keep = cfg.get("keep_order", False) in (True, "on")   # low breaks before entry: keep the order, stop to the new low
     cash, pos, pending, trades = initial_cash, None, None, []
     outcome: dict[int, str] = {}           # signal day -> what happened to it
     equity, held = np.empty(n), 0
@@ -182,6 +214,13 @@ def simulate(daily: pd.DataFrame, setup: Setup, cfg: dict | None = None, costs: 
             fill = None
             if o[k] >= pending["stop"]:
                 fill = o[k]                              # opened above the buy stop
+            elif l[k] <= pending["sl"] and keep:
+                pending["sl"] = l[k]                     # keep the order: the stop moves to the new low
+                if not np.isnan(rsi[k]) and rsi[k] < cfg["support"]:
+                    outcome[pending["day"]] = "not filled: RSI broke the support"
+                    pending = None
+                elif h[k] >= pending["stop"]:
+                    fill = pending["stop"]               # dipped and recovered the same day: filled
             elif l[k] <= pending["sl"]:
                 outcome[pending["day"]] = "not filled: low broke first"
                 pending = None                           # signal candle's low broke first: cancel
@@ -211,14 +250,17 @@ def simulate(daily: pd.DataFrame, setup: Setup, cfg: dict | None = None, costs: 
                 exit_(k, o[k], "gap " + reason)
             elif l[k] <= pos["sl"]:
                 exit_(k, pos["sl"], reason)
-            elif not pos["trail"] and o[k] >= pos["target"]:
+            elif not pos["trail"] and not no_target and o[k] >= pos["target"]:
                 exit_(k, o[k], "gap target")
-            elif not pos["trail"] and h[k] >= pos["target"]:
+            elif not pos["trail"] and not no_target and h[k] >= pos["target"]:
                 exit_(k, pos["target"], "target (swing high)")
 
         # decisions at the close, used from the next day
         if pos is not None:
-            if not pos["trail"] and not np.isnan(rsi[k]) and rsi[k] >= cfg["reset_rsi"]:
+            if no_target:
+                if not pos["trail"] and h[k] >= pos["px"] + pos["risk"]:
+                    pos["trail"] = True                  # reached +1R: start trailing
+            elif not pos["trail"] and not np.isnan(rsi[k]) and rsi[k] >= cfg["reset_rsi"]:
                 pos["trail"] = True                      # crossed 60: let it run
             if pos["trail"] and k + 1 >= cfg["trail_bars"]:
                 pos["sl"] = max(pos["sl"], l[k + 1 - cfg["trail_bars"]:k + 1].min())
@@ -243,3 +285,47 @@ def simulate(daily: pd.DataFrame, setup: Setup, cfg: dict | None = None, costs: 
     return Result(equity=pd.Series(equity, index=dates, name="equity"), trades=pd.DataFrame(trades),
                   exposure=held / n if n else 0.0, open_at_end=pos is not None, open_positions=open_now,
                   signals=signals)
+
+
+def advanced_setups(o: np.ndarray, h: np.ndarray, l: np.ndarray, c: np.ndarray, rsi: np.ndarray,
+                    htf_ok: np.ndarray, cfg: dict | None = None, top: float = 63.0, low: float = 57.0) -> dict:
+    """Advanced GFS (daily RSI dips from `top` and holds [low, top)) with the same entry, re-alert and reward rules as
+    the value buy. Target for the reward check = the highest high since the dip began; if the alert candle is at or
+    above it, the next older high above; none at all (a new high) -> a new-high trade, taken if the risk is at most
+    `new_high_risk` of the price. Returns arrays signal, alert, target, rr, realert."""
+    cfg = {**DEFAULTS, **(cfg or {})}
+    again = cfg.get("realert", False) in (True, "on")
+    cap = cfg.get("new_high_risk", 0.05)
+    n = len(rsi)
+    signal, alert, realert = np.zeros(n, bool), np.zeros(n, bool), np.zeros(n, bool)
+    target, rr = np.full(n, np.nan), np.full(n, np.nan)
+    start, lowest, last_sig = None, np.inf, -1
+    for t in range(1, n):
+        r = rsi[t]
+        if np.isnan(r):
+            continue
+        if (start is not None and low <= lowest < top and htf_ok[t] and c[t] > o[t] and not np.isnan(rsi[t - 1])
+                and r > rsi[t - 1]):
+            repeat = last_sig > start
+            if not repeat or (again and failed_on(o, h, l, last_sig, t, cfg["alert_valid_bars"]) is not None):
+                signal[t], realert[t], last_sig = True, repeat, t
+                risk = h[t] - l[t]
+                tgt = h[start:t + 1].max()
+                if tgt <= h[t]:
+                    above = h[:t][h[:t] > h[t]]
+                    tgt = above[-1] if len(above) else np.nan        # the most recent older high above
+                target[t] = tgt
+                if risk > 0 and np.isnan(tgt):
+                    alert[t] = risk / h[t] <= cap                     # new high: no target, risk cap
+                elif risk > 0:
+                    rr[t] = (tgt - h[t]) / risk
+                    alert[t] = rr[t] >= cfg["min_rr"]
+        if r >= top:
+            start, lowest = t, np.inf
+            continue
+        if start is None:
+            continue
+        lowest = min(lowest, r)
+        if lowest < low:
+            start = None
+    return {"signal": signal, "alert": alert, "target": target, "rr": rr, "realert": realert}

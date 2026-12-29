@@ -44,6 +44,7 @@ def panes(names: list[str], instruments: list[dict[str, pd.DataFrame]], data_to:
                 bar.update(color=faint, wickColor=faint)
                 pane["forming"] = {"time": bar["time"], "asof": mtf_chart._seconds(last)}
             pane["patterns"] = mtf_chart.pattern_marks(frame[~frame["forming"].astype(bool)])   # completed only
+            pane["divs"] = mtf_chart.divergences(frame[~frame["forming"].astype(bool)], rule)
             out.append(pane)
     return out
 

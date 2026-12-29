@@ -155,3 +155,49 @@ def test_live_reading_uses_the_forming_candle():
     cut = setups(d.iloc[:-30], {"htf_reading": "live"})          # no lookahead: same values with later days removed
     assert np.allclose(cut.rsi_month, live.rsi_month[:-30], equal_nan=True)
     assert np.allclose(cut.rsi_week, live.rsi_week[:-30], equal_nan=True)
+
+
+def test_high_in_the_way_finds_the_nearest_unbroken_swing_high_inside_the_3r_line():
+    from niftyta.strategies.gfs import high_in_the_way
+    h = np.array([100, 101, 102, 103, 104, 110, 104, 103, 102, 101, 100, 99, 98, 97, 96, 95, 95.5], float)
+    lo = h - 2
+    # alert on the last candle: entry 95.5, risk 2, 3R line 101.5 -> the 110 swing high is outside
+    assert high_in_the_way(h, len(h) - 1, 3.0, lo) is None
+    lo2 = h - 6                                    # risk 6 -> 3R line 113.5: 110 (index 5) is in the way
+    assert high_in_the_way(h, len(h) - 1, 3.0, lo2) == (5, 110.0)
+
+
+def test_failed_on_cancel_expiry_and_stop():
+    from niftyta.backtest.gfs_video import failed_on
+    o = np.array([10, 10.0, 10, 10, 10]); h = np.array([11, 10.5, 10.5, 10.5, 10.5])
+    l = np.array([9, 8.5, 9.5, 9.5, 9.5])
+    assert failed_on(o, h, l, 0, 5, 2) == 1                         # low broke before the buy stop: cancelled
+    l2 = np.array([9, 9.5, 9.5, 9.5, 9.5])
+    assert failed_on(o, h, l2, 0, 5, 2) == 2                        # never traded above 11 in 2 days: expired
+    h3 = np.array([11, 11.5, 12, 12, 12]); l3 = np.array([9, 9.5, 9.6, 8.9, 9.5])
+    assert failed_on(o, h3, l3, 0, 5, 2) == 3                       # filled, then stopped out
+    assert failed_on(o, h3, l3, 0, 3, 2) is None                    # still open before day 3
+
+
+def test_realert_on_stored_icicibank_october_2021():
+    """ICICIBANK (stored prices, no download): the 4 Oct 2021 order was cancelled on 5 Oct (low broke 667.61), and
+    the 7 Oct green turn in the same pullback is a re-alert only when re-alerts are on."""
+    import duckdb
+    from niftyta.data.store import DEFAULT_DB
+    from niftyta.strategies.base import config
+    with duckdb.connect(str(DEFAULT_DB), read_only=True) as c:
+        d = c.execute("SELECT date, open, high, low, close, adj_close, volume FROM yfinance_prices_daily "
+                      "WHERE symbol = 'ICICIBANK' ORDER BY date").df()
+    if d.empty:
+        pytest.skip("no stored ICICIBANK prices")
+    d = d.assign(date=pd.to_datetime(d["date"])).set_index("date")
+    from niftyta.pipeline import tester
+    from niftyta.strategies import all_strategies
+    s = all_strategies()["gfs"]
+    cfg = dict(config()["gfs_video"])
+    for on in (True, False):
+        f = tester.prepare(s, d, {**s.defaults(), "realert": "on" if on else "off"})
+        assert bool(f.at[pd.Timestamp("2021-10-04"), "gfs_signal"]) and not f.at[pd.Timestamp("2021-10-04"), "gfs_realert"]
+        assert bool(f.at[pd.Timestamp("2021-10-07"), "gfs_signal"]) == on
+        assert bool(f.at[pd.Timestamp("2021-10-07"), "gfs_realert"]) == on
+    assert cfg.get("realert") is True

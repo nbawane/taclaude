@@ -101,6 +101,38 @@ def pattern_marks(bars: pd.DataFrame) -> list[dict]:
             for r in p.itertuples()]
 
 
+DIV_K = {"1D": 5, "1W": 3}            # a swing high or low has k candles on each side
+DIV_GAP = {"1D": 10, "1W": 10}        # the two swings at most this many candles apart (the user, 2026-12-29)
+DIV_BEAR, DIV_BULL = 60.0, 40.0       # bearish: first RSI high at or above 60; bullish: first RSI low at or below 40
+
+
+def divergences(bars: pd.DataFrame, rule: str) -> list[dict]:
+    """Regular RSI(14) divergences between consecutive swing highs (bearish: higher price high, lower RSI) and swing
+    lows (bullish: lower price low, higher RSI). bars must hold completed candles only. `reveal` is the candle that
+    confirms the second swing (k candles later), so a replay never shows one early."""
+    if rule not in DIV_K:
+        return []
+    b = bars.dropna(subset=["high", "low", "close"])
+    if len(b) < 30:
+        return []
+    k, gap = DIV_K[rule], DIV_GAP[rule]
+    h, lo, t = b["high"].to_numpy(float), b["low"].to_numpy(float), list(b.index)
+    rsi = talib.RSI(b["close"].to_numpy(float), 14)
+    out = []
+    for kind, px in (("bear", h), ("bull", lo)):
+        piv = [i for i in range(k, len(b) - k) if rsi[i] == rsi[i] and
+               all((px[i] > px[j]) if kind == "bear" else (px[i] < px[j]) for j in range(i - k, i + k + 1) if j != i)]
+        for a, c in zip(piv, piv[1:]):
+            if c - a > gap:
+                continue
+            if kind == "bear" and px[c] > px[a] and rsi[c] < rsi[a] and rsi[a] >= DIV_BEAR or \
+               kind == "bull" and px[c] < px[a] and rsi[c] > rsi[a] and rsi[a] <= DIV_BULL:
+                out.append({"kind": kind, "t1": _seconds(t[a]), "t2": _seconds(t[c]), "p1": round(float(px[a]), 2),
+                            "p2": round(float(px[c]), 2), "r1": round(float(rsi[a]), 2), "r2": round(float(rsi[c]), 2),
+                            "reveal": _seconds(t[c + k])})
+    return sorted(out, key=lambda d: d["t2"])
+
+
 def chart_data(strategy: Strategy, frame: pd.DataFrame, params: dict, trades: pd.DataFrame, open_trade=None,
                levels: bool = False, annotations: dict | None = None) -> list[dict]:
     """frame: a prepared daily frame (tester.prepare). Returns the panes, longest timeframe first, daily last.
@@ -119,9 +151,11 @@ def chart_data(strategy: Strategy, frame: pd.DataFrame, params: dict, trades: pd
             pane["candles"][-1].update(color=faint, wickColor=faint)
             pane["forming"] = {"time": pane["candles"][-1]["time"], "asof": _seconds(frame.index.max())}
         pane["patterns"] = pattern_marks(view[~view["forming"]] if len(view) else view)   # completed candles only
+        pane["divs"] = divergences(view[~view["forming"]], tf.rule) if len(view) else []
         panes.append(pane)
     daily = _pane("1D", "Daily", frame, strategy.overlays, strategy.panel, 12, strategy.rsi_panel)
     daily["patterns"] = pattern_marks(frame)
+    daily["divs"] = divergences(frame, "1D")
     marks = trade_markers(trades, open_trade) + list((annotations or {}).get("markers", []))
     daily["markers"] = [{"time": _seconds(m["time"]), "position": m["position"] + "Bar",
                          "shape": m["shape"].replace("_u", "U").replace("_d", "D"), "color": m["color"],

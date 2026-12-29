@@ -40,3 +40,33 @@ Then continue to September for the signal and the fall.
 **To test:** in the behaviour study (`scripts/gfs_behaviour.py`), split pullbacks by weekly RSI 60–63 against above
 63, and by the number of weeks in a row above 60. Then check whether "held 40", "higher after 20 days" and the median
 return improve with a clearer father.
+
+## P2. Daily RSI near 40 drags the weekly down to 60 (GFS 40 is the fragile entry)
+
+**Seen on:** ICICIBANK, 18–30 Mar 2021 (journals 34–37, saved 2026-12-27).
+
+**What it looks like**
+- Monthly RSI is clearly above 60 (64–67). Weekly RSI, read live, is only 62 and falls with the daily: 62.1 on
+  19 Mar, 59.0 on 22 Mar, 57.8 on 24 Mar, 58.6 on 25 Mar, back to 62.1 on 30 Mar.
+- Daily RSI hovers at 39–44 for two weeks: 40.1, 39.6, 44.6, 39.4, 41.0, 43.8, 48.5. Several green candles with RSI
+  turning up (19, 23, 25, 30 Mar), each a possible alert.
+- The first alert (19 Mar) was cancelled the next day: the alert low broke before price went above its high. 23 Mar
+  likewise. 25 Mar looked fine on the daily but the weekly was 58.6, so GFS was off.
+- Above price, a zone of minor highs (602–612) sits between the entry and the pullback's top.
+
+**Why it matters:** the deeper the daily pullback, the more the forming weekly falls with it. A GFS 40 is the setup
+where the father is most likely to slip under 60, and where false alerts come one after another.
+
+**What to do**
+1. On every alert near 40, **re-check the weekly (live) on the alert day itself**, not the week before. Below 60 → no
+   setup that day, however good the daily looks.
+2. **Each alert has its own levels.** A new green candle means a new buy-stop above *its* high and a stop at *its* low;
+   never reuse an earlier candle's high (the 566 slip, journal 37).
+3. **Let the buy-stop decide.** If the alert low breaks first, the setup is gone; wait for the next green candle.
+4. **The floor is 38.** A daily close below 38 ends the GFS 40 pullback.
+5. Weekly only just above 60 (60–62) on the alert day → weaker; check the highs in the way strictly.
+
+**Replay it:** Strategy tester → GFS → ICICIBANK → ⏵ Replay → Jump to 2021-03-15, step to 1 Apr.
+
+**To test:** GFS 40 signals split by the weekly RSI on the alert day (60–62 against above 62), and how often a GFS 40
+alert is cancelled compared with GFS 60.

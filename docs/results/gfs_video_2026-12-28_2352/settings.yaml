@@ -1,0 +1,98 @@
+run: gfs_video
+time: '2026-12-28T23:52:18'
+command: python scripts/gfs_all.py --quick --set video_entries=advanced --set video_target=trail_1r
+  --set min_rr=2.5 --set support=38 --set near_support=43 --label GFS 40 rules on
+  entries=advanced (trail from +1R, 1:2.5, re-alerts, 38-43)
+code:
+  commit: 47fef0a
+  uncommitted_changes:
+  - onfig/strategies.yaml
+  - docs/charts_and_replay.md
+  - docs/journal/README.md
+  - docs/journal/journal.csv
+  - docs/journal/rules_audit.md
+  - docs/results/README.md
+  - docs/results/runs.csv
+  - docs/strategies/gfs_playbook.md
+  - docs/strategies/gfs_scenarios.md
+  - docs/strategies/gfs_spec.md
+  - src/niftyta/backtest/gfs_video.py
+  - src/niftyta/strategies/gfs.py
+  - tests/test_gfs_video.py
+  - tests/test_strategy_template.py
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/journal/images/031_ICICIBANK_2020-12-29_doubt.png
+  - docs/journal/images/032_ICICIBANK_2021-01-05_trade.png
+  - docs/journal/images/033_ICICIBANK_2021-02-02_trade.png
+  - docs/journal/images/034_ICICIBANK_2021-03-19_trade.png
+  - docs/journal/images/035_ICICIBANK_2021-03-30_trade.png
+  - docs/journal/images/036_ICICIBANK_2021-03-23_trade.png
+  - docs/journal/images/037_ICICIBANK_2021-03-25_trade.png
+  - docs/journal/images/038_ICICIBANK_2021-03-30_precaution.png
+  - docs/journal/images/039_ICICIBANK_2021-05-31_trade.png
+  - docs/journal/images/040_ICICIBANK_2021-06-24_trade.png
+  - docs/journal/images/041_ICICIBANK_2021-08-02_trade.png
+  - docs/journal/images/042_ICICIBANK_2021-08-02_trade.png
+  - docs/journal/images/043_ICICIBANK_2021-08-03_trade.png
+  - docs/journal/images/044_ICICIBANK_2021-08-03_trade.png
+  - docs/journal/images/045_ICICIBANK_2021-09-07_trade.png
+  - docs/journal/images/046_ICICIBANK_2021-09-08_trade.png
+  - docs/journal/images/047_ICICIBANK_2021-10-04_trade.png
+  - docs/journal/images/048_ICICIBANK_2021-10-28_doubt.png
+  - docs/journal/images/049_ICICIBANK_2021-10-07_trade.png
+  - docs/journal/images/050_ICICIBANK_2021-10-06_trade.png
+  - docs/journal/images/051_ICICIBANK_2021-10-07_trade.png
+  - docs/results/gfs_precaution_2026-12-28_2336/
+  - docs/results/gfs_video_2026-12-28_2330/
+  - docs/results/gfs_video_2026-12-28_2338/
+  - docs/results/gfs_video_2026-12-28_2341/
+  - docs/results/gfs_video_2026-12-28_2342/
+  - docs/results/gfs_video_2026-12-28_2343/
+  - docs/results/gfs_video_2026-12-28_2344/
+  - docs/results/gfs_video_2026-12-28_2349/
+  - docs/results/gfs_video_2026-12-28_2350/
+  - docs/results/gfs_video_2026-12-28_2352/
+  - scripts/gfs_precaution.py
+strategy: gfs (video rules)
+parameters:
+  rsi_period: 14
+  htf_rsi_min: 60
+  htf_reading: live
+  support: 38
+  near_support: 43
+  realert: 'on'
+  reset_rsi: 60
+  lookback: 60
+  alert_valid_bars: 2
+  min_rr: 2.5
+  video_target: trail_1r
+  trail_bars: 3
+  entries: value
+  exit_kind: video
+  video_entries: advanced
+sensitivity_runs:
+- min_rr: 2.0
+  trail_bars: 3
+- min_rr: 2.0
+  trail_bars: 5
+- min_rr: 2.5
+  trail_bars: 3
+- min_rr: 2.5
+  trail_bars: 5
+- min_rr: 3.0
+  trail_bars: 3
+- min_rr: 3.0
+  trail_bars: 5
+- min_rr: 4.0
+  trail_bars: 3
+- min_rr: 4.0
+  trail_bars: 5
+data:
+  table: yfinance_prices_daily
+  stocks_tested: 453
+  from: '2018-01-01'
+  to: '2026-11-20'
+  min_bars: 250
+  cash_per_stock: 100000.0
+  account: each stock on its own, all-in, one trade at a time

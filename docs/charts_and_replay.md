@@ -28,7 +28,13 @@ These charts appear on two pages of the dashboard (`.venv/bin/streamlit run app.
   - **Daily background:** yellow = monthly and weekly RSI (live, see above) both above 60; green = daily RSI
     at or above 60 as well. A GFS setup forms in the yellow stretches, when daily RSI has pulled back from 60 toward
     40 (the checklist shows whether it is holding 40).
+  - **"GFS 40 re-alert"** = a second (or later) signal in the same pullback: the earlier order died (its low
+    broke, it expired, or it was stopped out) and a new green candle with RSI up came while the pullback still held.
+    Its entry and stop come from the new candle. Setting *Value buy: re-alerts in the same pullback*.
   - **Blue dot "RSI 42"** = the lowest daily RSI of the pullback that gave a signal.
+  - **Orange square "GFS 40 ⚠"** = a value-buy signal with a lower high (a grey Highs line) inside its 3R line. If
+    the pullback's top still gives 1:3, the playbook takes it with the trailing stop instead of a target; the
+    commentary names the high and the R:R to it.
   - **Green square above a candle** = a signal: "GFS 40" (value buy: daily RSI held 40) or "GFS 60" (advanced:
     daily RSI dipped from 63 to 57-63 and held). Grey = skipped because a trade was open (or, with the video exit,
     "skip 1:1.7" = reward below 1:3). Whether the order filled shows only when the buy arrow appears.
@@ -50,6 +56,10 @@ These charts appear on two pages of the dashboard (`.venv/bin/streamlit run app.
     average, money flow, weekly close against its middle band.
 - **Layout.** Vertical (stacked) is the default. Choose horizontal in the sidebar (Top down) or above the charts
   (tester).
+- **Resize.** Drag the bottom-right corner of any chart to make it taller or shorter (vertical layout; in the
+  horizontal layout the corner of the whole row). Drag the thin bar between a price chart and its RSI to change how
+  much room each gets; double-click the bar to reset it. Sizes are remembered in this browser. If the charts grow
+  taller than the frame, scroll inside it.
 - **Full screen.** The button at the top right fills the screen with the charts. Press Esc to leave.
 
 ## Bar replay
@@ -131,6 +141,26 @@ the Position tool's green box), the setup fails 1:3. No line above the price mea
 Each label is placed by itself in empty space on its line, clear of candles and marker text. **Drag a label sideways**
 to put it where you want; it stays there (on its line) while you step through the replay. **Double-click** a label to
 put it back to the automatic place.
+
+### Bollinger Bands (BB button)
+
+**BB** (off by default) draws Bollinger Bands (20 candles, 2 standard deviations) on the month, week and day price
+charts: the middle line (orange) is the 20-candle average of the closes, the blue lines are 2 standard deviations
+above and below it. In replay they are worked out from the candles shown, the forming week or month included, so they
+move as that candle builds. Rules for trading the bands: `docs/strategies/bbands_spec.md`.
+
+### RSI divergences (Divergence button, daily and weekly)
+
+**Divergence** (off by default) draws regular RSI(14) divergences on the daily and weekly charts:
+- **Bear div (red):** price makes a higher swing high but RSI a lower one, and RSI at the first high was 60 or more.
+  A warning that the up move is tiring: tighten the stop or book part of a trade.
+- **Bull div (green):** price makes a lower swing low but RSI a higher one, and RSI at the first low was 40 or less.
+  Selling is tiring: watch for a GFS 40 confirmation candle.
+
+A dashed line joins the two swings on the price chart, a solid line joins the two RSI points, and an arrow with the
+label sits on the second swing. A swing high or low has 5 candles on each side (daily; 3 on the weekly) and the two
+swings are at most 10 candles apart (10 days on the daily, 10 weeks on the weekly; farther apart is not marked), so a divergence appears in replay only 5 days (3 weeks) after its second
+swing, when that swing is confirmed. Completed candles only.
 
 ### Candle patterns
 

@@ -6,14 +6,17 @@ import pandas as pd
 from ..backtest import gfs_advanced as ga
 from ..backtest.engine import Result
 from ..backtest.gfs import rsi_series
-from ..backtest.gfs_video import Setup, setups, simulate
+from ..backtest.gfs_video import Setup, advanced_setups, setups, simulate
 from .base import BLUE, ORANGE, PURPLE, Line, Param, Strategy, Timeframe, config
 
 _C = config()["gfs_video"]
 _TRAIL = tuple((n, f"Last {n} days' low") for n in (3, 4, 5))
-_KEYS = ("htf_rsi_min", "htf_reading", "support", "near_support", "min_rr", "trail_bars")
+_KEYS = ("htf_rsi_min", "htf_reading", "support", "near_support", "realert", "min_rr", "video_target", "trail_bars", "keep_order",
+         "alert_valid_bars")
 _READING = (("live", "Live: the week and month still forming (Malkan)"),
             ("completed", "Last completed week and month"))
+_TARGET = (("target", "Book at the swing high; trail after RSI 60"), ("trail_1r", "No target: trail from +1R"))
+_REALERT = (("on", "On: a new green turn after the order died"), ("off", "Off: one signal per pullback"))
 WEAK_ABOVE = 2        # monthly or weekly RSI less than this above the minimum: setup weaker (can slip back by the close)
 _ENTRIES = (("both", "Value (40) and advanced (60)"), ("value", "Value buy only: pullback to 40"),
             ("advanced", "Advanced only: daily RSI holds 57-63"))
@@ -30,7 +33,7 @@ def _settings(p: dict) -> dict:
 def _mode(p: dict) -> tuple[bool, bool, str]:
     """(use value entries, use advanced entries, exit)."""
     exit_kind = p.get("exit_kind", "video")
-    entries = "value" if exit_kind == "video" else p.get("entries", "both")
+    entries = p.get("video_entries", "value") if exit_kind == "video" else p.get("entries", "both")
     return entries in ("both", "value"), entries in ("both", "advanced"), exit_kind
 
 
@@ -42,10 +45,21 @@ def compute(bars: pd.DataFrame, p: dict) -> pd.DataFrame:
     out = pd.DataFrame({"rsi_day": s.rsi_day, "rsi_week": s.rsi_week, "rsi_month": s.rsi_month,
                         "gfs_target": s.target, "gfs_rr": s.rr, "gfs_signal": s.signal, "gfs_htf_ok": s.htf_ok,
                         "gfs_holding": s.holding, "gfs_low": s.pullback_low, "gfs_trigger": s.trigger,
-                        "gfs_low_mark": s.low_mark, "gfs_adv_signal": adv, "gfs_adv_low": adv_low, "gfs_cross40": cross},
+                        "gfs_low_mark": s.low_mark, "gfs_realert": s.realert, "gfs_adv_signal": adv, "gfs_adv_low": adv_low, "gfs_cross40": cross},
                        index=bars.index)
     value, advanced, exit_kind = _mode(p)
-    out["entry"] = s.alert if exit_kind == "video" else ((s.signal | cross) & value) | (adv & advanced)
+    if exit_kind == "video":                 # value and/or advanced entries under the video rules
+        a = advanced_setups(o, bars["high"].to_numpy(float), bars["low"].to_numpy(float), c, s.rsi_day, s.htf_ok,
+                            _settings(p), ga.ADV["top"], ga.ADV["low"])
+        use_v, use_a = s.signal & value, a["signal"] & advanced & ~(s.signal & value)
+        out["gfs_v_signal"] = use_v | use_a
+        out["entry"] = (s.alert & use_v) | (a["alert"] & use_a)
+        out["gfs_v_target"] = np.where(use_a, a["target"], s.target)
+        out["gfs_v_rr"] = np.where(use_a, a["rr"], s.rr)
+        if advanced:
+            out["gfs_adv_signal"] = a["signal"]
+    else:
+        out["entry"] = ((s.signal | cross) & value) | (adv & advanced)
     out["exit"] = False                      # exits are handled by execute()
     return out
 
@@ -55,8 +69,8 @@ def execute(frame: pd.DataFrame, p: dict, cash: float) -> Result:
     value, advanced, exit_kind = _mode(p)
     if exit_kind == "video":
         setup = Setup(frame["rsi_day"].to_numpy(), frame["rsi_week"].to_numpy(), frame["rsi_month"].to_numpy(),
-                      frame["gfs_signal"].to_numpy(bool), frame["entry"].to_numpy(bool),
-                      frame["gfs_target"].to_numpy(), frame["gfs_rr"].to_numpy())
+                      frame["gfs_v_signal"].to_numpy(bool), frame["entry"].to_numpy(bool),
+                      frame["gfs_v_target"].to_numpy(), frame["gfs_v_rr"].to_numpy())
         return simulate(frame, setup, _settings(p), initial_cash=cash)
     v = (frame["gfs_signal"].to_numpy(bool) | frame["gfs_cross40"].to_numpy(bool)) & value
     a = frame["gfs_adv_signal"].to_numpy(bool) & advanced
@@ -65,6 +79,27 @@ def execute(frame: pd.DataFrame, p: dict, cash: float) -> Result:
 
 
 GOOD, BAD, NEUTRAL = "#089981", "#9598a1", "#2962ff"
+WARN = "#f57c00"
+SWING = 5             # a swing high is above the 5 candles on each side (as the chart's Highs lines)
+
+
+def high_in_the_way(high: np.ndarray, i: int, risk_multiple: float = 3.0, low: np.ndarray | None = None,
+                    k: int = SWING) -> tuple[int, float] | None:
+    """The nearest unbroken high above the alert candle's high and inside its 3R line (entry + 3 x risk), using
+    only candles up to i: swing highs confirmed by day i (k candles each side) and the highest high so far, as the
+    chart's grey Highs lines. Returns (index, price) or None."""
+    entry, stop = high[i], low[i]
+    line = entry + risk_multiple * (entry - stop)
+    h = high[:i + 1]
+    after = np.maximum.accumulate(h[::-1])[::-1]               # highest high from each candle on
+    cands = [int(np.argmax(h))] + [j for j in range(k, i - k + 1)
+                                   if h[j] > max(h[j - k:j].max(), h[j + 1:j + k + 1].max())]
+    best = None
+    for j in cands:
+        unbroken = j == i or after[j + 1] <= h[j]
+        if unbroken and entry < h[j] < line and (best is None or h[j] < best[1]):
+            best = (j, float(h[j]))
+    return best
 
 
 def annotate(frame: pd.DataFrame, p: dict, result: Result) -> dict:
@@ -123,29 +158,41 @@ def annotate(frame: pd.DataFrame, p: dict, result: Result) -> dict:
         i = f.index.get_loc(day)
         st = status.get(day, "outside the tested dates")
         known = st.startswith("skipped")               # known on the day; a fill or a miss is only known later
+        again = False
         if setup == "value 40":
             before = lows[lows <= day] if not cross[i] else lows[:0]
             if len(before):                            # the pullback's low is only known to be the low now
                 markers.append({"time": before[-1], "reveal": day, "position": "below", "shape": "circle",
                                 "color": NEUTRAL, "text": f"RSI {f.at[before[-1], 'rsi_day']:.0f}"})
-            label = (f"GFS 40 1:{rr[i]:.1f}" if video else "GFS 40")
+            again = bool(f["gfs_realert"].iat[i]) if "gfs_realert" in f else False
+            label = ("GFS 40 re-alert" if again else "GFS 40") + (f" 1:{rr[i]:.1f}" if video else "")
             dip = (f"daily RSI dipped under 40 and crossed back above it ({v(d[i - 1])} to {v(d[i])})" if cross[i]
                    else f"daily RSI pulled back to {v(low[i])} and held 40")
         else:
             label = "GFS 60"
             dip = f"daily RSI dipped to {v(alow[i - 1] if not np.isnan(alow[i - 1]) else alow[i])} and held 57-63"
+        block = high_in_the_way(h, i, cfg["min_rr"], lo_) if setup == "value 40" else None
+        warn = ""
+        if block and not known:                        # a high (the chart's grey lines) sits inside the 3R line
+            label += " ⚠"
+            near = (f". Warning: the {f.index[block[0]]:%d %b %Y} high {block[1]:.2f} is inside the {cfg['min_rr']:g}R line "
+                    f"(1:{(block[1] - h[i]) / (h[i] - lo_[i]):.1f})")
+            warn = near + (": expect resistance there; the trail from +1R manages it" if rr[i] >= cfg["min_rr"] else
+                           f", and the pullback top gives only 1:{rr[i]:.1f}: skip by the playbook (needs 1:{cfg['min_rr']:g})")
         if known:
             label = ("skip 1:%.1f" % rr[i]) if "reward" in st else label + " (in a trade)"
-        markers.append({"time": day, "position": "above", "shape": "square", "color": BAD if known else GOOD,
-                        "text": label})
+        markers.append({"time": day, "position": "above", "shape": "square",
+                        "color": BAD if known else (WARN if warn else GOOD), "text": label})
         notes.append({"time": day, "reveal": day, "pause": True,
-                      "text": f"GFS {setup.split()[0].upper()} signal: monthly RSI {v(m[i])}, weekly {v(w[i])}, {dip}; "
+                      "text": ("GFS VALUE re-alert (the earlier order in this pullback died; new levels from "
+                               "this candle)" if setup == "value 40" and again else
+                               f"GFS {setup.split()[0].upper()} signal") + f": monthly RSI {v(m[i])}, weekly {v(w[i])}, {dip}; "
                               f"green candle with RSI up to {v(d[i])}. Buy above {h[i]:.2f}, stop {lo_[i]:.2f}"
-                              + (f" ({st})" if known else "")
+                              + (f" ({st})" if known else "") + warn
                               + (". Weaker: monthly or weekly RSI only just above 60 and still forming, so it can "
                                  "slip back by the close" if live and (weak(m[i]) or weak(w[i])) else "")})
         t = traded.get(day)
-        rows.append({"date": day.date(), "setup": setup, "status": st, "monthly_rsi": round(m[i], 1),
+        rows.append({"date": day.date(), "setup": setup + (" re-alert" if again else ""), "status": st, "monthly_rsi": round(m[i], 1),
                      "weekly_rsi": round(w[i], 1), "daily_rsi": round(d[i], 1),
                      "pullback_low": round(low[i] if setup == "value 40" else alow[i - 1], 1),
                      "planned_reward": round(rr[i], 2) if setup == "value 40" else None,
@@ -166,7 +213,8 @@ def annotate(frame: pd.DataFrame, p: dict, result: Result) -> dict:
             "legend": "Background: yellow = monthly and weekly RSI above 60 (" + ("the candles still forming, as "
                       "at each day's close" if live else "last completed candles") + "); green = daily "
                       "RSI at or above 60 as well. Green square = a signal: GFS 40 (value buy, daily RSI held 40) or "
-                      "GFS 60 (advanced, daily RSI held 57-63); grey = skipped (a trade was open, or reward below "
+                      "GFS 60 (advanced, daily RSI held 57-63); \"re-alert\" = a new green turn in the same "
+                      "pullback after the earlier order died (cancelled, expired or stopped); grey = skipped (a trade was open, or reward below "
                       "1:3 in video mode). The buy arrow shows whether the order filled. Blue dot = the 40 "
                       "pullback's RSI low. Hover on a day for the checklist; during a replay the box above the charts "
                       "explains each signal and trade."}
@@ -185,7 +233,8 @@ STRATEGY = Strategy(
           "completed ones (setting). Two entries: value buy = daily RSI falls back to "
           "near 40 and holds (no close below 40), or dips under 40 (not below 38) and crosses back above 40; advanced = daily RSI dips from 63 to between 57 and 63 and holds. "
           "Buy above the first green candle where daily RSI turns up (buy stop, live 2 days); stoploss below that "
-          "candle. Exit as chosen: by default hold until weekly RSI drops below 60. The video's own exit (swing-high "
+          "candle. Re-alert (value buy, setting): if that order dies, the next green turn in the same pullback is a new "
+          "signal with its own levels. Exit as chosen: by default hold until weekly RSI drops below 60. The video's own exit (swing-high "
           "target, skip below 1:3, trail after RSI 60) is available for the value buy.",
     params=(Param("entries", "Entries", "both", 0, 0, _ENTRIES),
             Param("exit_kind", "Exit", "weekly_60", 0, 0, _EXITS),
@@ -193,7 +242,11 @@ STRATEGY = Strategy(
             Param("htf_reading", "Monthly and weekly RSI read from", _C.get("htf_reading", "live"), 0, 0, _READING),
             Param("support", "Value buy: daily RSI support (no close below)", _C["support"], 1, 99),
             Param("near_support", "Value buy: daily RSI must dip to at most", _C["near_support"], 1, 99),
+            Param("video_entries", "Video exit: entries", "value", 0, 0, _ENTRIES),
+            Param("realert", "Value buy: re-alerts in the same pullback", "on" if _C.get("realert") else "off", 0, 0,
+                  _REALERT),
             Param("min_rr", "Video exit: minimum reward to risk", _C["min_rr"], 0.5, 20.0),
+            Param("video_target", "Video exit: target", _C.get("video_target", "target"), 0, 0, _TARGET),
             Param("trail_bars", "Video exit: trailing stop after RSI 60", _C["trail_bars"], 3, 5, _TRAIL)),
     compute=compute, execute=execute, rsi_panel=True, annotate=annotate,
     panel=(Line("rsi_day", "Daily RSI", BLUE, good_above=_C["reset_rsi"]),),
