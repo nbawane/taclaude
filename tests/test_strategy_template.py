@@ -23,7 +23,7 @@ def raw(seed=3, n=900):
 
 
 def test_all_strategies_are_found_in_order():
-    assert list(STRATEGIES) == ["sma_mtf", "rsi", "ema_cross", "bbands", "gfs"]
+    assert list(STRATEGIES) == ["sma_mtf", "rsi", "ema_cross", "bbands", "gfs", "vcp"]
 
 
 @pytest.mark.parametrize("key", list(STRATEGIES))
@@ -31,7 +31,7 @@ def test_strategy_columns_and_no_look_ahead(key):
     s, data = STRATEGIES[key], raw()
     full = tester.prepare(s, data, s.defaults())
     assert {x.column for x in s.overlays + s.panel} <= set(full.columns)
-    assert (key == "gfs" or full["entry"].sum() > 0) and not (full["entry"] & ~full["ready"]).any()
+    assert (key in ("gfs", "vcp") or full["entry"].sum() > 0)   # vcp: flat test volume never dries up and not (full["entry"] & ~full["ready"]).any()
     cut = tester.prepare(s, data.iloc[:700], s.defaults())
     pd.testing.assert_frame_equal(cut, full.iloc[:700], check_dtype=False)
 

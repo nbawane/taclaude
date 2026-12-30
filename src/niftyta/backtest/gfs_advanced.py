@@ -172,12 +172,17 @@ def summary(t: pd.DataFrame, by: list[str]) -> pd.DataFrame:
 
 def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: np.ndarray, week: np.ndarray,
              exit_kind: str = "weekly_60", costs: dict | None = None, initial_cash: float = 100_000.0,
-             valid: int = 2, stop_pct: float = 0.0, labels: tuple = ("value 40", "advanced 60")) -> Result:
+             valid: int = 2, stop_pct: float = 0.0, labels: tuple = ("value 40", "advanced 60"),
+             stops: np.ndarray | None = None, buy_at: np.ndarray | None = None,
+             max_risk: float = 0.0) -> Result:
     """One position at a time, all capital, for the tester. Signals from either entry (value or advanced): buy stop
     above the signal candle (live `valid` days, cancelled if its low breaks first), first stop below its low, then
     the chosen exit (EXITS). Close-based exits sell at the next open. stop_pct > 0: the first stop is that share
     below the fill price instead of the candle low (the order is still cancelled if the candle low breaks first).
-    labels: the setup names for value / advanced signals (a GFS variant passes its own name)."""
+    labels: the setup names for value / advanced signals (a GFS variant passes its own name). stops: an optional
+    first stop per signal day (e.g. a VCP's last contraction low) instead of the candle low. buy_at: an optional buy-stop
+    level per signal day (e.g. a VCP pivot) instead of the candle high. max_risk > 0: skip a fill whose first stop is
+    more than this share below the fill price (Minervini's 10% maximum)."""
     c_ = costs or load_costs()
     buy_r, sell_r, slip = buy_cost_rate(c_), sell_cost_rate(c_), c_["slippage_per_side"]
     dp = c_.get("dp_charge_per_sell_inr", 0.0)
@@ -188,6 +193,7 @@ def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: 
     equity, held, sell_next = np.empty(n), 0, None
     trail = int(exit_kind.split("_")[1]) if exit_kind.startswith("trail_") else 0
     sma150 = pd.Series(c).rolling(150).mean().to_numpy()
+    sma50 = pd.Series(c).rolling(50).mean().to_numpy()
 
     def sell(k: int, raw: float, reason: str) -> None:
         nonlocal cash, pos
@@ -222,7 +228,9 @@ def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: 
                 shares = int(np.floor(cash / (1 + buy_r) / px))
                 outcome[pending["day"]] = "traded" if shares > 0 else "not filled: no cash"
                 sl0 = px * (1 - stop_pct) if stop_pct > 0 else pending["sl"]
-                if shares > 0 and px > sl0:
+                if max_risk > 0 and (px - sl0) / px > max_risk:
+                    outcome[pending["day"]] = "not filled: risk above the maximum"
+                elif shares > 0 and px > sl0:
                     gross = shares * px
                     fee = gross * buy_r
                     cash -= gross + fee
@@ -254,13 +262,17 @@ def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: 
                 sell_next = "weekly RSI below 60"
             elif exit_kind == "sma150_close" and not np.isnan(sma150[k]) and c[k] < sma150[k]:
                 sell_next = "closed below the 150-day SMA"
+            elif exit_kind == "sma50_close" and not np.isnan(sma50[k]) and c[k] < sma50[k]:
+                sell_next = "closed below the 50-day SMA"
         if value[k] or advanced[k]:
             if pos is not None:
                 outcome[k] = "skipped: already in a trade"
             elif pending is not None:
                 outcome[k] = "skipped: earlier order still live"
             else:
-                pending = {"first": k + 1, "expires": k + valid, "stop": h[k], "sl": l[k], "day": k,
+                sl_k = stops[k] if stops is not None and not np.isnan(stops[k]) else l[k]
+                bs = buy_at[k] if buy_at is not None and not np.isnan(buy_at[k]) else h[k]
+                pending = {"first": k + 1, "expires": k + valid, "stop": bs, "sl": sl_k, "day": k,
                            "setup": labels[0] if value[k] else labels[1]}
         equity[k] = cash + (pos["shares"] * c[k] if pos is not None else 0.0)
         held += pos is not None

@@ -1,0 +1,62 @@
+run: trend_study
+time: '2026-12-31T00:01:28'
+command: 'python scripts/trend_study.py --universe all --entries cup,cup_hilip,cup_hilip_vol,cup_hilip_m200,cup_hilip_mkt,cup_hilip_tt,cup_h22_hi,cup_d3_hi,cup_drift_hi,cup_loose_hi,cup_loose_hi_vol,cup_nohandle
+  --exits sma150_close,rsi_40 --stops candle --label cup rules round 2: higher-lip
+  pivot (handle optional) combined with handle, volume, market, trend-template rules'
+code:
+  commit: 61d7c49
+  uncommitted_changes:
+  - ocs/journal/README.md
+  - docs/journal/journal.csv
+  - docs/results/README.md
+  - docs/results/runs.csv
+  - scripts/cup_scan.py
+  - scripts/portfolio_sim.py
+  - scripts/trend_study.py
+  - src/niftyta/backtest/gfs_advanced.py
+  - src/niftyta/patterns/cup.py
+  - tests/test_strategy_template.py
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/journal/images/055_TECHM_2026-12-30_doubt.png
+  - docs/research/cup_variations.md
+  - docs/results/trend_study_2026-12-30_2334/
+  - docs/results/trend_study_2026-12-30_2358/
+  - docs/results/trend_study_2026-12-31_0001/
+  - docs/strategies/vcp.md
+  - scripts/vcp_scan.py
+  - src/niftyta/patterns/minervini.py
+  - src/niftyta/strategies/vcp.py
+parameters:
+  rsi_period: 14
+  htf_rsi_min: 60
+  htf_reading: live
+  support: 38
+  near_support: 43
+  realert: true
+  reset_rsi: 60
+  lookback: 60
+  alert_valid_bars: 2
+  min_rr: 2.5
+  video_target: trail_1r
+  trail_bars: 3
+  entries:
+  - cup
+  - cup_hilip
+  - cup_hilip_vol
+  - cup_hilip_m200
+  - cup_hilip_mkt
+  - cup_hilip_tt
+  - cup_h22_hi
+  - cup_d3_hi
+  - cup_drift_hi
+  - cup_loose_hi
+  - cup_loose_hi_vol
+  - cup_nohandle
+  exits:
+  - sma150_close
+  - rsi_40
+  stops:
+  - candle
+  valid_days: 2
+  split: '2022-01-01'

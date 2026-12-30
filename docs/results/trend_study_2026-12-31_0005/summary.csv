@@ -1,0 +1,6 @@
+entry,exit,stop,trades,win_rate,avg_R,median_R,total_R,R_without_top_20,profit_factor,stocks_positive,avg_days,years_positive,worst_year_R,avg_R_2017_21,avg_R_2022_26,trades_2022_26
+cup,sma150_close,candle,458,0.225,1.238,-1.03,566.8,-4.9,2.57,0.39,83.8,0.38,-20.5,0.749,2.073,169
+cup_d3_hi_tt,sma150_close,candle,353,0.204,1.127,-1.03,397.9,-89.1,2.4,0.3,80.6,0.62,-15.1,1.247,0.899,122
+cup_h22_hi_tt,sma150_close,candle,397,0.212,1.222,-1.03,485.2,-66.8,2.52,0.32,81.7,0.62,-20.0,1.273,1.136,148
+cup_hilip,sma150_close,candle,1234,0.241,1.508,-1.03,1860.3,845.7,2.93,0.59,88.0,0.65,-38.7,1.426,1.691,380
+cup_hilip_tt,sma150_close,candle,401,0.209,1.201,-1.03,481.5,-70.5,2.49,0.32,81.2,0.62,-20.0,1.247,1.122,149

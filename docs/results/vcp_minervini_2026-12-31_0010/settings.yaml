@@ -1,0 +1,37 @@
+run: vcp_minervini
+time: '2026-12-31T00:10:27'
+command: python scripts/vcp_scan.py --backtest
+code:
+  commit: 61d7c49
+  uncommitted_changes:
+  - ocs/journal/README.md
+  - docs/journal/journal.csv
+  - docs/results/README.md
+  - docs/results/runs.csv
+  - scripts/cup_scan.py
+  - scripts/portfolio_sim.py
+  - scripts/trend_study.py
+  - src/niftyta/backtest/gfs_advanced.py
+  - src/niftyta/patterns/cup.py
+  - tests/test_strategy_template.py
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/journal/images/055_TECHM_2026-12-30_doubt.png
+  - docs/research/cup_variations.md
+  - docs/results/trend_study_2026-12-30_2334/
+  - docs/results/trend_study_2026-12-30_2358/
+  - docs/results/trend_study_2026-12-31_0001/
+  - docs/results/trend_study_2026-12-31_0003/
+  - docs/results/trend_study_2026-12-31_0005/
+  - docs/results/vcp_minervini_2026-12-31_0010/
+  - docs/strategies/vcp.md
+  - scripts/vcp_scan.py
+  - src/niftyta/patterns/minervini.py
+  - src/niftyta/strategies/vcp.py
+parameters:
+  rules: Minervini only (vcp_setup)
+  stocks: 499
+  exits:
+  - sma50_close
+  - sma150_close
+  max_risk: 0.1

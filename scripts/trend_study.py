@@ -6,6 +6,10 @@ Entries: every GFS variant in niftyta.backtest.gfs_video.VARIANTS (gfs40, gfs40_
   gfs60_any, gfs60_lit, gfs_4060, gfsm_40, gfsm_any; rules there and in docs/strategies/gfs_playbook.md section 7),
   cup / cup_hl = O'Neil cup-with-handle breakout (scripts/cup_scan.py): buy above the breakout candle, stop at its low
   (cup) or at the handle low (cup_hl; pass --stops candle);
+  cup rule variants (stop at the breakout candle's low): cup_h22, cup_d3, cup_drift, cup_loose (CUP_RULES), cup_vol,
+  cup_hilip, cup_nohandle, cup_m200 (see cup_signals);
+  vcp / vcp_cl = Minervini VCP breakout with his trend template (niftyta.patterns.minervini), stop at the breakout
+  candle's low (vcp) or the last contraction's low (vcp_cl); cup_tt = cup breakout only when the trend template holds;
   each also with "_mkt" = only when Nifty 500 weekly RSI (live) is above 60 on the signal day.
 Exits (stop at the signal candle's low until the exit takes over):
   trail3_1R  3-candle-low trail once +1R is reached (trailN_1R: any N, e.g. trail5_1R)
@@ -73,33 +77,81 @@ SPLIT = pd.Timestamp("2022-01-01")
 VALID = 2
 
 
-def signals(d: pd.DataFrame, cfg: dict, mkt: np.ndarray | None = None) -> dict:
+def signals(d: pd.DataFrame, cfg: dict, mkt: np.ndarray | None = None, rs: np.ndarray | None = None,
+            m200: np.ndarray | None = None) -> dict:
     """GFS signals only (rules in niftyta.backtest.gfs_video.VARIANTS). Each signal = (candle index, buy-stop price,
     candle low, swing-high target or NaN)."""
     h, l = d["high"].to_numpy(float), d["low"].to_numpy(float)
     var, s = variant_signals(d, cfg)
     out = {name: [(t, h[t], l[t], tgt[t]) for t in np.flatnonzero(sig)] for name, (sig, tgt) in var.items()}
     if "volume" in d:                          # cup-with-handle breakouts (scripts/cup_scan.py rules)
-        out.update(cup_signals(d))
+        out.update(cup_signals(d, m200))
+        out.update(minervini_signals(d, out["cup"], rs, {k: out[k] for k in out if k.endswith(("_hi", "_hilip", "_hi_vol", "_hilip_vol"))}))
     if mkt is not None:                       # market filter: Nifty 500 weekly RSI (live) above 60 on the signal day
         for name in list(out):
             out[name + "_mkt"] = [x for x in out[name] if mkt[x[0]] > 60]
     return out, s
 
 
-def cup_signals(d: pd.DataFrame) -> dict:
+CUP_RULES = {    # research variants of the cup rules (docs/research/cup_variations.md, "Rule tests")
+    "cup": {}, "cup_h22": {"handle_max": 22}, "cup_d3": {"handle_frac": 1 / 3}, "cup_drift": {"drift": True},
+    "cup_loose": {"handle_max": 50, "pull_max": 0.20, "handle_frac": 0.6, "floor_frac": 0.4},
+}
+
+
+def cup_signals(d: pd.DataFrame, m200: np.ndarray | None = None) -> dict:
     """O'Neil cup-with-handle breakouts: the first close above the pivot the day after a valid handle.
-    cup = buy above the breakout candle, stop at its low; cup_hl = the same buy, stop at the handle low."""
+    cup = buy above the breakout candle, stop at its low; cup_hl = the same buy, stop at the handle low.
+    Variants (all stop at the breakout candle's low): CUP_RULES (handle rules), cup_vol (breakout volume >= 1.5x the
+    50-day average), cup_hilip (pivot = the higher of the two lips), cup_nohandle (first close above the left lip of a
+    valid cup, no handle needed), cup_m200 (Nifty 500 above its 200-day SMA; index data from Nov 2016).
+    Every CUP_RULES set X also gives X_hi (pivot = higher lip, handle optional; cup_hilip for the base rules), and any of
+    these + _vol (breakout volume rule) or + _m200 (market filter); the _hi entries (and _hi_vol) + _tt = with the
+    Minervini trend template (e.g. cup_hilip_tt, cup_d3_hi_tt)."""
     from niftyta.patterns import cup as cs
     o, h, l, c, v = (d[k].to_numpy(float) for k in ("open", "high", "low", "close", "volume"))
     piv, top20 = cs.pivot_highs(h), pd.Series(h).shift(1).rolling(20).max().to_numpy()
-    out = {"cup": [], "cup_hl": []}
+    vol50 = pd.Series(v).rolling(50).mean().shift(1).to_numpy()
+    out = {k: [] for k in ["cup_hl", "cup_nohandle"]}
+    for name in CUP_RULES:
+        hi = "cup_hilip" if name == "cup" else name + "_hi"
+        for k in (name, name + "_vol", name + "_m200", hi, hi + "_vol", hi + "_m200"):
+            out[k] = []
     for t in np.flatnonzero(c > top20):
-        prev = cs.stage(h, l, c, v, piv, t - 1, 0.35, 0.30)
-        if prev and prev["stage"] == "handle" and c[t] > prev["pivot"]:
-            out["cup"].append((t, h[t], l[t], np.nan))
-            out["cup_hl"].append((t, h[t], prev["handle_low"], np.nan))
+        for name, kw in CUP_RULES.items():
+            prev = cs.stage(h, l, c, v, piv, t - 1, 0.35, 0.30, **kw)
+            if not prev:
+                continue
+            x = (t, h[t], l[t], np.nan)
+            lip = h[prev["left_lip"]]
+            keys = []
+            if prev["stage"] == "handle" and c[t] > prev["pivot"]:
+                keys.append(name)
+                if name == "cup":
+                    out["cup_hl"].append((t, h[t], prev["handle_low"], np.nan))
+            if c[t] > max(lip, prev["pivot"]) >= c[t - 1]:        # pivot = the higher lip, handle optional
+                keys.append("cup_hilip" if name == "cup" else name + "_hi")
+            if name == "cup" and c[t] > lip >= c[t - 1]:
+                out["cup_nohandle"].append(x)
+            for k in keys:
+                out[k].append(x)
+                if v[t] >= 1.5 * vol50[t]:
+                    out[k + "_vol"].append(x)
+                if m200 is not None and m200[t]:
+                    out[k + "_m200"].append(x)
     return out
+
+
+def minervini_signals(d: pd.DataFrame, cups: list, rs: np.ndarray | None, more: dict | None = None) -> dict:
+    """Minervini (niftyta.patterns.minervini): vcp = VCP breakout with the trend template, stop at the breakout candle's
+    low; vcp_cl = same, stop at the last contraction's low; cup_tt = our cup breakout only when the trend template holds."""
+    from niftyta.patterns import minervini as mv
+    h, l, c = (d[k].to_numpy(float) for k in ("high", "low", "close"))
+    tt = mv.trend_template(c, rs)
+    found = mv.vcp_breakouts(h, l, c, tt)
+    return {"vcp": [(x["t"], h[x["t"]], l[x["t"]], np.nan) for x in found],
+            "vcp_cl": [(x["t"], h[x["t"]], x["contraction_low"], np.nan) for x in found],
+            "cup_tt": [x for x in cups if tt[x[0]]], **{k + "_tt": [x for x in v if tt[x[0]]] for k, v in (more or {}).items()}}
 
 
 def run(d: pd.DataFrame, sigs: list, exit_kind: str, rsi: np.ndarray, week: np.ndarray, ema: np.ndarray,
@@ -247,6 +299,9 @@ def main() -> None:
                          "ORDER BY date").df()
     n5 = n5.assign(date=pd.to_datetime(n5.date)).set_index("date")
     n5_week = pd.Series(setups(n5, cfg).rsi_week, index=n5.index)
+    n5_200 = (n5.close > n5.close.rolling(200).mean()).astype(float)     # Nifty 500 above its 200-day SMA
+    closes = px.pivot_table(index="date", columns="symbol", values="close")
+    rs_rank = closes.pct_change(252, fill_method=None).rank(axis=1, pct=True)   # Minervini RS: 12-month return rank
     rows = []
     for sym, d in px.groupby("symbol"):
         if only and sym not in only:
@@ -254,7 +309,9 @@ def main() -> None:
         d = d.set_index("date").dropna(subset=["open", "high", "low", "close"])
         if len(d) < 400:
             continue
-        sig, s = signals(d, cfg, n5_week.reindex(d.index).ffill().to_numpy())
+        sig, s = signals(d, cfg, n5_week.reindex(d.index).ffill().to_numpy(),
+                         rs_rank[sym].reindex(d.index).to_numpy() if sym in rs_rank else None,
+                         n5_200.reindex(d.index).ffill().fillna(0).astype(bool).to_numpy())
         if len(s.rsi_day) != len(d):
             continue
         ema = d["close"].ewm(span=50, adjust=False).mean().to_numpy()

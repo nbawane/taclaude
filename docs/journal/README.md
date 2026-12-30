@@ -60,6 +60,7 @@ Precautions that come out of these entries go to `docs/strategies/gfs_scenarios.
 | 52 | 2026-12-29 | trade | ICICIBANK | gfs | 2022-08-30 |  |
 | 53 | 2026-12-29 | trade | ICICIBANK | gfs | 2022-09-05 | Not filled: 6 Sep high 861.19 (0.77 short of 861.96), 7 Sep high 854.12; order expired, 0R. The tool's own backtest (normal entry, exit weekly RSI < 60) bought 6 Sep at 857.70 with stop 843.38, still open on 20 Sep. 8 Sep was a re-alert (buy above 871.69, stop 856.88), filled 9 Sep at the 880.74 gap open. |
 | 54 | 2026-12-29 | doubt | ICICIBANK | gfs | 2026-11-20 |  |
+| 55 | 2026-12-30 | doubt | TECHM | cup | 2026-12-30 |  |
 
 ### 1. Doubt: NSE:NIFTY1!, replay day 2019-03-26
 
@@ -640,3 +641,13 @@ Logged 2026-12-29, strategy `gfs`. Pointing at 2026-11-05.
 **Discussion:** 5 Nov 2026 is the day GFS conditions switched ON, not a setup. Weekly went 59.8 -> 68.0 and monthly 59.0 -> 62.7 on the 5 Nov gap-up (1458 open, close 1500), with daily RSI jumping 61.9 -> 73.4. GFS buys a pullback after monthly and weekly are already above 60: daily dip to 38-43 (GFS 40) or into 57-63 (GFS 60) and a green turn. Daily RSI has stayed 73-81 since (lowest close 75.8 on 13 Nov), so no dip, no confirmation candle. A straight cross / breakout, same as 2 Feb 2021 (journal 33). Wait for daily RSI to come back to 57-63 (GFS 60) or 38-43 (GFS 40) while weekly and monthly stay above 60.
 
 ![ICICIBANK 2026-11-20](images/054_ICICIBANK_2026-11-20_doubt.png)
+
+### 55. Doubt: TECHM, replay day 2026-12-30
+
+Logged 2026-12-30, strategy `cup`. Pointing at 2026-10-16.
+
+**Note:** Techm is also forming a cup pattern
+
+**Discussion:** A cup formed in 2026 but it is not a setup now and our rules rejected it. Left lip 3 Feb 896.1 after a +35% rise; cup low 9 Mar 630.3 (30% deep); right lip 30 Jul 836.4 (93% of the left lip); about 24 weeks. Fails 3 rules: handle 53 days (limit 30), handle low 715.3 (12 Oct) below the cup midpoint 763.2 (must stay in the upper half), and the low came early (19% of the width: fast drop, long climb). Breakout already happened: 16 Oct gap candle closed 887.7 above the right lip (buy above 891.1, stop 838.1, 6% risk); first close above the left lip 21 Oct 909.8; high 978.9 on 15 Dec; 906.3 on 30 Dec. What forms now is a 2-week pullback from 978.9: too early for a new base (needs 7+ weeks). Looser variants (handle up to ~50 days, or cup without handle) would have caught it: on the test plan in docs/research/cup_variations.md. Check any cup: scripts/cup_scan.py --explain TECHM:2026-02-03
+
+![TECHM 2026-12-30](images/055_TECHM_2026-12-30_doubt.png)

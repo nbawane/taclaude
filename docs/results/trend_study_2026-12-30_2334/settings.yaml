@@ -1,0 +1,42 @@
+run: trend_study
+time: '2026-12-30T23:34:37'
+command: 'python scripts/trend_study.py --universe all --entries cup,cup_tt,vcp,vcp_cl
+  --exits sma150_close,rsi_40,sma50_close,trail3_1R --stops candle --label Minervini
+  test (all 499): trend template on cups, VCP breakouts (candle-low and contraction-low
+  stops) --top 3'
+code:
+  commit: 61d7c49
+  uncommitted_changes:
+  - cripts/trend_study.py
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/research/cup_variations.md
+  - docs/results/trend_study_2026-12-30_2334/
+  - src/niftyta/patterns/minervini.py
+parameters:
+  rsi_period: 14
+  htf_rsi_min: 60
+  htf_reading: live
+  support: 38
+  near_support: 43
+  realert: true
+  reset_rsi: 60
+  lookback: 60
+  alert_valid_bars: 2
+  min_rr: 2.5
+  video_target: trail_1r
+  trail_bars: 3
+  entries:
+  - cup
+  - cup_tt
+  - vcp
+  - vcp_cl
+  exits:
+  - sma150_close
+  - rsi_40
+  - sma50_close
+  - trail3_1R
+  stops:
+  - candle
+  valid_days: 2
+  split: '2022-01-01'

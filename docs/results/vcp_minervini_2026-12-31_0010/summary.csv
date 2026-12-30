@@ -1,0 +1,3 @@
+exit,trades,win_rate,avg_return_%,avg_R,median_risk_%,profit_factor,avg_%_2011_21,avg_%_2022_26,stocks_positive_%,avg_days
+sma150_close,1002,0.311,15.91,2.17,7.2,4.51,15.13,17.17,49,110
+sma50_close,1199,0.326,4.5,0.64,7.2,2.37,4.57,4.4,47,40

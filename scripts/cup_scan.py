@@ -21,7 +21,7 @@ Each current cup also shows monthly / weekly / daily RSI (GFS reading) and gfs_o
   stop at the handle low, and how often it reached +10% / +20% before the stop (within 120 days), in R too.
 
 Usage: .venv/bin/python scripts/cup_scan.py [--symbols A,B | --bucket] [--recent 5] [--max-depth 0.35] [--prior 0.30]
-       [--history] [--csv out.csv] [--show TRENT:2023-05-26]
+       [--history] [--csv out.csv] [--show TRENT:2023-05-26] [--explain TECHM:2026-02-03[:2026-12-30]]
 Output: a table of current cups (breakout, handle, ready, forming), sorted by stage and distance to the pivot.
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from niftyta.backtest.gfs_video import setups  # noqa: E402
-from niftyta.patterns.cup import K, MIN_W, PRIOR_DAYS, STAGE_ORDER, figure, load, pivot_highs, stage  # noqa: E402,F401
+from niftyta.patterns.cup import K, MIN_W, PRIOR_DAYS, STAGE_ORDER, diagnose, figure, load, pivot_highs, stage  # noqa: E402,F401
 from niftyta.strategies.base import config  # noqa: E402
 
 def scan(name: str, d: pd.DataFrame, recent: int, max_depth: float, prior: float) -> dict | None:
@@ -126,8 +126,20 @@ def main() -> None:
     ap.add_argument("--prior", type=float, default=0.30, help="rise before the left lip")
     ap.add_argument("--history", action="store_true", help="also test every past breakout")
     ap.add_argument("--csv", default=None)
+    ap.add_argument("--explain", default=None, metavar="SYMBOL:LEFT_LIP[:DAY]",
+                    help="check a possible cup rule by rule and chart it (why is / isn't it a cup)")
     ap.add_argument("--show", default=None, metavar="SYMBOL:YYYY-MM-DD", help="chart one breakout (interactive HTML)")
     a = ap.parse_args()
+    if a.explain:
+        sym, lip, *rest = a.explain.split(":")
+        fig, checks, parts = diagnose(sym, load([sym])[sym], lip, rest[0] if rest else None)
+        for name, ok, x in checks:
+            print(f"{'pass' if ok else 'FAIL'}  {name}: {x}")
+        print(parts)
+        out = ROOT / "reports" / f"cup_check_{sym}_{lip}.html"
+        fig.write_html(out, include_plotlyjs="cdn")
+        print(out)
+        return
     if a.show:
         sym, day = a.show.split(":")
         print(show(sym, day, load([sym])[sym]))

@@ -36,8 +36,11 @@ def pivot_highs(h: np.ndarray) -> np.ndarray:
     return np.flatnonzero((s > left) & (s > right))
 
 
-def stage(h, l, c, v, piv, t: int, max_depth: float, prior: float) -> dict | None:
-    """The best cup ending at day t (using candles up to t only), or None."""
+def stage(h, l, c, v, piv, t: int, max_depth: float, prior: float, handle_max: int = 30, handle_frac: float = 0.5,
+          pull_max: float = 0.15, floor_frac: float = 0.5, drift: bool = False) -> dict | None:
+    """The best cup ending at day t (using candles up to t only), or None. Research options (defaults = the rules):
+    handle_max days; handle dip <= handle_frac of the cup depth and <= pull_max; handle low >= cup low + floor_frac x
+    cup height (0.5 = upper half); drift = the handle's last 5 days' high must be below the right lip (drifting down)."""
     best = None
     vol50 = np.nanmean(v[max(0, t - 50):t + 1]) if t >= 1 else np.nan
     for a in piv[::-1]:
@@ -67,10 +70,13 @@ def stage(h, l, c, v, piv, t: int, max_depth: float, prior: float) -> dict | Non
             mid = l[b] + (h[a] - l[b]) / 2
             low_h = handle.min() if days else h[r]
             pull = 1 - low_h / h[r]
-            if days and (pull > 0.15 or pull > depth / 2 or low_h < mid):
+            floor = l[b] + (h[a] - l[b]) * floor_frac
+            if days and (pull > pull_max or pull > depth * handle_frac or low_h < floor):
                 continue                                       # handle too deep: the pattern failed
-            if days > 30:
+            if days > handle_max:
                 continue
+            if drift and days >= 5 and h[t - 4:t + 1].max() >= h[r]:
+                continue                                       # the handle is not drifting down
             st = "handle" if days >= 5 else "cup ready"
             dry = bool(days >= 5 and np.nanmean(v[r + 1:t + 1]) < vol50)
             cand = {"stage": st, "left_lip": a, "cup_low": b, "right_lip": r, "pivot": h[r], "handle_low": low_h,
@@ -160,3 +166,58 @@ def figure(sym: str, day: str, d: pd.DataFrame, zoom: bool = True):
             "exit": (d.index[x].date(), round(xp, 2)) if x else None,
             "result_pct": round((xp / entry - 1) * 100, 1) if k else None}
     return fig, info
+
+
+def diagnose(sym: str, d: pd.DataFrame, left_lip: str, day: str | None = None, prior: float = 0.30):
+    """Check a possible cup rule by rule, from a chosen left lip to `day` (default the last day): returns
+    (plotly figure, list of (rule, passed, detail), parts dict). Used to explain why a pattern is or is not a cup."""
+    import plotly.graph_objects as go
+    from plotly.subplots import make_subplots
+    o, h, l, c, v = (d[k].to_numpy(float) for k in ("open", "high", "low", "close", "volume"))
+    a = int(d.index.searchsorted(pd.Timestamp(left_lip)))
+    a = max(0, a - 3) + int(np.argmax(h[max(0, a - 3):a + 4]))           # the high near the given date
+    end = len(c) - 1 if day is None else int(d.index.searchsorted(pd.Timestamp(day)))
+    b = a + 1 + int(np.argmin(l[a + 1:end + 1]))
+    past = next((j for j in range(b + 1, end + 1) if c[j] > h[a]), end)   # first close above the left lip
+    sw = [j for j in pivot_highs(h[:end + 1]) if b < j < past and h[j] >= h[a] * 0.85]
+    r = max(sw, key=lambda j: h[j]) if sw else b + 1 + int(np.argmax(h[b + 1:past + 1]))   # right lip: highest swing high
+    brk = next((j for j in range(r + 1, end + 1) if c[j] > h[r]), None)  # first close above the right lip
+    hend = (brk - 1) if brk else end
+    hl = r + 1 + int(np.argmin(l[r + 1:hend + 1])) if hend > r else r
+    depth, mid = 1 - l[b] / h[a], l[b] + (h[a] - l[b]) / 2
+    rise = h[a] / l[max(0, a - PRIOR_DAYS):a].min() - 1
+    third = l[b] + (h[a] - l[b]) / 3
+    pull, hdays = 1 - l[hl] / h[r], hend - r
+    checks = [(f"Prior rise >= {prior:.0%}", rise >= prior, f"+{rise:.0%}"),
+              ("Cup depth 12-35%", 0.12 <= depth <= 0.35, f"{depth:.0%}"),
+              ("Cup width 7-65 weeks", MIN_W <= r - a <= MAX_W, f"{(r - a) / 5:.0f} weeks"),
+              ("Rounded: low in the middle half", 0.25 <= (b - a) / max(r - a, 1) <= 0.75,
+               f"low at {(b - a) / max(r - a, 1):.0%} of the width"),
+              ("Rounded: >= 15% of days in the bottom third", (c[a:r + 1] <= third).mean() >= 0.15,
+               f"{(c[a:r + 1] <= third).mean():.0%}"),
+              ("Right lip within 10% of the left lip", h[r] >= h[a] * 0.9, f"{h[r] / h[a]:.0%} of the left lip"),
+              ("Handle 5-30 days", 5 <= hdays <= 30, f"{hdays} days"),
+              ("Handle dip <= 15% and <= half the cup depth", pull <= 0.15 and pull <= depth / 2, f"{pull:.1%}"),
+              ("Handle in the upper half of the cup", l[hl] >= mid, f"low {l[hl]:.1f} vs midpoint {mid:.1f}")]
+    parts = {"Left lip": (a, h[a]), "Cup low": (b, l[b]), "Right lip": (r, h[r]), "Handle low": (hl, l[hl])}
+    if brk:
+        parts["Breakout"] = (brk, c[brk])
+    lo_i, hi_i = max(0, a - 40), min(len(c), end + 30)
+    ix = d.index[lo_i:hi_i]
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.75, 0.25], vertical_spacing=0.03)
+    fig.add_trace(go.Candlestick(x=ix, open=o[lo_i:hi_i], high=h[lo_i:hi_i], low=l[lo_i:hi_i], close=c[lo_i:hi_i],
+                                 name=sym), row=1, col=1)
+    fig.add_trace(go.Bar(x=ix, y=v[lo_i:hi_i], name="Volume", opacity=0.6,
+                         marker_color=["#26a69a" if c[i] >= o[i] else "#ef5350" for i in range(lo_i, hi_i)]), row=2, col=1)
+    for name, (i, y) in parts.items():
+        fig.add_annotation(x=d.index[i], y=y, text=f"{name}<br>{d.index[i]:%d %b %y} {y:.0f}", showarrow=True,
+                           arrowhead=2, ay=40 if "low" in name.lower() else -40, row=1, col=1)
+    fig.add_hline(y=h[r], line_dash="dot", line_color="#2962ff", annotation_text=f"right lip {h[r]:.1f}", row=1, col=1)
+    fig.add_hline(y=mid, line_dash="dash", line_color="#9598a1", annotation_text=f"cup midpoint {mid:.1f}",
+                  annotation_position="bottom right", row=1, col=1)
+    fails = [f"✗ {n} ({x})" for n, ok, x in checks if not ok]
+    fig.add_annotation(xref="paper", yref="paper", x=0.01, y=0.99, xanchor="left", yanchor="top", showarrow=False,
+                       align="left", bgcolor="rgba(255,255,255,0.85)", text="<br>".join(fails) or "all rules pass")
+    fig.update_layout(title=f"{sym}: cup check from the {d.index[a]:%d %b %Y} left lip", height=760,
+                      template="plotly_white", xaxis_rangeslider_visible=False, hovermode="x unified")
+    return fig, checks, {k: (d.index[i].date(), round(y, 2)) for k, (i, y) in parts.items()}
