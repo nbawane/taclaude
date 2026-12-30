@@ -67,6 +67,17 @@ def parse_bhavcopy(path: Path) -> pd.DataFrame:
     return out.set_index("symbol")[["date"] + COLUMNS]
 
 
+def get_with_retry(url: str, tries: int = 4, timeout: float = 30) -> requests.Response:
+    """GET from NSE's archives, retrying a timeout or dropped connection (NSE is often slow): waits 5, 10, 20 s."""
+    for i in range(tries):
+        try:
+            return requests.get(url, headers=HEADERS, timeout=timeout)
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+            if i == tries - 1:
+                raise
+            time.sleep(5 * 2 ** i)
+
+
 class NSEBhavcopyProvider(DayProvider):
     name = "nse_bhavcopy"
 
@@ -79,7 +90,7 @@ class NSEBhavcopyProvider(DayProvider):
         """Fetch url into path if not cached. Returns False on 404 (no such file)."""
         if path.exists():
             return True
-        resp = requests.get(url, headers=HEADERS, timeout=30)
+        resp = get_with_retry(url)
         if resp.status_code == 404:
             return False
         resp.raise_for_status()

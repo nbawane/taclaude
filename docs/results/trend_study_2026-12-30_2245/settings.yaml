@@ -1,0 +1,44 @@
+run: trend_study
+time: '2026-12-30T22:45:59'
+command: python scripts/trend_study.py --universe all --entries cup,cup_hl,gfs50 --exits
+  sma150_close,rsi_40,rsi_55,sma20_close,trail3_1R,low20 --stops candle --label cup
+  with handle backtest (all 499 stocks), candle-low and handle-low stops, vs GFS 50
+  --top 3
+code:
+  commit: baf2753
+  uncommitted_changes:
+  - cripts/trend_study.py
+  - src/niftyta/data/index_provider.py
+  - src/niftyta/data/nse_provider.py
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/results/trend_study_2026-12-30_2245/
+  - scripts/cup_scan.py
+parameters:
+  rsi_period: 14
+  htf_rsi_min: 60
+  htf_reading: live
+  support: 38
+  near_support: 43
+  realert: true
+  reset_rsi: 60
+  lookback: 60
+  alert_valid_bars: 2
+  min_rr: 2.5
+  video_target: trail_1r
+  trail_bars: 3
+  entries:
+  - cup
+  - cup_hl
+  - gfs50
+  exits:
+  - sma150_close
+  - rsi_40
+  - rsi_55
+  - sma20_close
+  - trail3_1R
+  - low20
+  stops:
+  - candle
+  valid_days: 2
+  split: '2022-01-01'

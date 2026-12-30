@@ -102,3 +102,18 @@ Run: `docs/results/trend_study_2026-12-30_*` "round 8". gfs50 = dip from 60 with
 **Conclusion:** GFS 50 (daily pullback holding 50, near 50-55) is the best GFS so far in money: highest CAGR with the
 lowest drawdown at 0.5% risk. Per trade it ties GFS 60; it gives more trades than GFS 40 by 5x. 3-candle trail and
 RSI-40 exit again weaker than the 150-SMA exit for every entry.
+
+## Cup with handle backtest (2026-12-30), all 499 stocks, 2011-2026, candle-low stop
+Run: `docs/results/trend_study_2026-12-30_*` "cup with handle backtest". Entry `cup` = O'Neil breakout
+(`scripts/cup_scan.py` rules), buy above the breakout candle; `cup_hl` = same buy, stop at the handle low.
+
+| Entry | Exit | Trades | Win | Avg return / trade | Avg R | PF | Money (0.5% risk, max 8%) |
+|---|---|---|---|---|---|---|---|
+| cup | 150-day SMA | 730 | 24% | +8.4% | +1.39 | 2.76 | ₹34 L, 8.2%/yr, DD -28% |
+| cup (handle-low stop) | 150-day SMA | 740 | 34% | +12.9% | +1.35 | 3.24 | ₹50 L, 10.8%/yr, DD -22% |
+| cup | RSI < 40 | 735 | 28% | +4.2% | +0.65 | 1.90 | ₹25 L, 6.0%/yr, DD -21% |
+| GFS 50 (same stocks, candle stop) | 150-day SMA | 3509 | 20% | +8.9% | +2.11 | 3.43 | ₹2.72 Cr, 23.2%/yr, DD -20% |
+
+**Conclusion:** the cup works (positive in both halves with the 150-SMA exit) but is rare (730 trades in 16 years
+on 499 stocks) and positive in only 37-47% of stocks; GFS 50 on the same stocks earns about 2-3x more. Short exits
+(3-candle trail, 20-day SMA, RSI 55) make the cup roughly break-even. Caveat: today's 499 stocks (survivorship).

@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from .nse_provider import HEADERS, PROJECT_ROOT
+from .nse_provider import HEADERS, PROJECT_ROOT, get_with_retry
 
 RAW_DIR = PROJECT_ROOT / "data" / "raw" / "nse_indices"
 URL = "https://nsearchives.nseindia.com/content/indices/ind_close_all_{stamp}.csv"
@@ -37,7 +37,7 @@ def fetch_index_day(day: date, raw_dir: Path = RAW_DIR, pause: float = 0.5) -> p
     raw_dir.mkdir(parents=True, exist_ok=True)
     path = raw_dir / f"ind_close_all_{day:%Y%m%d}.csv"
     if not path.exists():
-        resp = requests.get(URL.format(stamp=f"{day:%d%m%Y}"), headers=HEADERS, timeout=30)
+        resp = get_with_retry(URL.format(stamp=f"{day:%d%m%Y}"))
         if resp.status_code == 404:
             return None
         resp.raise_for_status()

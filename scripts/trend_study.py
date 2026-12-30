@@ -4,6 +4,8 @@ copy of the old all-methods version is in reports/later/, git-ignored).
 
 Entries: every GFS variant in niftyta.backtest.gfs_video.VARIANTS (gfs40, gfs40_lit, gfs50, gfs50_any, gfs60,
   gfs60_any, gfs60_lit, gfs_4060, gfsm_40, gfsm_any; rules there and in docs/strategies/gfs_playbook.md section 7),
+  cup / cup_hl = O'Neil cup-with-handle breakout (scripts/cup_scan.py): buy above the breakout candle, stop at its low
+  (cup) or at the handle low (cup_hl; pass --stops candle);
   each also with "_mkt" = only when Nifty 500 weekly RSI (live) is above 60 on the signal day.
 Exits (stop at the signal candle's low until the exit takes over):
   trail3_1R  3-candle-low trail once +1R is reached (trailN_1R: any N, e.g. trail5_1R)
@@ -53,6 +55,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.append(str(ROOT / "scripts"))      # after src: scripts/niftyta.py must not shadow the package
 
 from niftyta.backtest.costs import buy_cost_rate, load_costs, sell_cost_rate  # noqa: E402
 from niftyta.backtest.gfs_video import VARIANTS, setups, variant_signals  # noqa: E402
@@ -76,10 +79,27 @@ def signals(d: pd.DataFrame, cfg: dict, mkt: np.ndarray | None = None) -> dict:
     h, l = d["high"].to_numpy(float), d["low"].to_numpy(float)
     var, s = variant_signals(d, cfg)
     out = {name: [(t, h[t], l[t], tgt[t]) for t in np.flatnonzero(sig)] for name, (sig, tgt) in var.items()}
+    if "volume" in d:                          # cup-with-handle breakouts (scripts/cup_scan.py rules)
+        out.update(cup_signals(d))
     if mkt is not None:                       # market filter: Nifty 500 weekly RSI (live) above 60 on the signal day
         for name in list(out):
             out[name + "_mkt"] = [x for x in out[name] if mkt[x[0]] > 60]
     return out, s
+
+
+def cup_signals(d: pd.DataFrame) -> dict:
+    """O'Neil cup-with-handle breakouts: the first close above the pivot the day after a valid handle.
+    cup = buy above the breakout candle, stop at its low; cup_hl = the same buy, stop at the handle low."""
+    from niftyta.patterns import cup as cs
+    o, h, l, c, v = (d[k].to_numpy(float) for k in ("open", "high", "low", "close", "volume"))
+    piv, top20 = cs.pivot_highs(h), pd.Series(h).shift(1).rolling(20).max().to_numpy()
+    out = {"cup": [], "cup_hl": []}
+    for t in np.flatnonzero(c > top20):
+        prev = cs.stage(h, l, c, v, piv, t - 1, 0.35, 0.30)
+        if prev and prev["stage"] == "handle" and c[t] > prev["pivot"]:
+            out["cup"].append((t, h[t], l[t], np.nan))
+            out["cup_hl"].append((t, h[t], prev["handle_low"], np.nan))
+    return out
 
 
 def run(d: pd.DataFrame, sigs: list, exit_kind: str, rsi: np.ndarray, week: np.ndarray, ema: np.ndarray,
