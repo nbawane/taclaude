@@ -1,0 +1,55 @@
+run: trend_study
+time: '2026-12-30T01:30:59'
+command: 'python scripts/trend_study.py --entries gfs40,gfs60_any,gfsm_40,gfsm_any
+  --exits trail3_1R,rsi_40,sma150_close,sma20_close,malkan --stops candle,pct8 --label
+  round 7 GFS only (bucket): monthly GFS variant (M>=60, W>40, D>40) --top 40'
+code:
+  commit: 1ddce51
+  uncommitted_changes:
+  - ocs/research/malkan_rsi_divergence.md
+  - docs/strategies/gfs_playbook.md
+  - pages/5_RSI_divergence.py
+  - scripts/portfolio_sim.py
+  - scripts/trend_study.py
+  - src/niftyta/pipeline/divergence_scan.py
+  - src/niftyta/reporting/divergence_chart.py
+  - tests/test_divergence.py
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/results/trend_study_2026-12-30_0130/
+  - scripts/divergence_study.py
+  - scripts/month_to_date.py
+parameters:
+  rsi_period: 14
+  htf_rsi_min: 60
+  htf_reading: live
+  support: 38
+  near_support: 43
+  realert: true
+  reset_rsi: 60
+  lookback: 60
+  alert_valid_bars: 2
+  min_rr: 2.5
+  video_target: trail_1r
+  trail_bars: 3
+  entries:
+  - gfs40
+  - gfs60_any
+  - gfsm_40
+  - gfsm_any
+  exits:
+  - trail3_1R
+  - rsi_40
+  - sma150_close
+  - sma20_close
+  - malkan
+  stops:
+  - candle
+  - pct8
+  literal:
+    support: 40
+    near_support: 45
+    realert: false
+    min_rr: 3.0
+  valid_days: 2
+  split: '2022-01-01'

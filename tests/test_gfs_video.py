@@ -96,7 +96,7 @@ def test_annotations_for_the_chart():
     from niftyta.strategies import all_strategies
     d = _stored_nifty().assign(adj_close=lambda x: x["close"])
     gfs = all_strategies()["gfs"]
-    p = {**gfs.defaults(), "entries": "value", "exit_kind": "video"}
+    p = {**gfs.defaults(), "entries": "value", "exit_kind": "video", "mark_gfs50": "off"}
     f = tester.prepare(gfs, d, p)
     res, _ = tester.run({"N": f}, PortfolioConfig(max_positions=1, max_position_pct=1.0), f.index[0], f.index[-1],
                         gfs, p)
@@ -127,7 +127,7 @@ def test_advanced_entry_holds_57_to_63_and_both_entries_trade_in_the_tester():
     assert low[3] == 58 and np.isnan(low[8])
     d = _stored_nifty().assign(adj_close=lambda x: x["close"])
     gfs = all_strategies()["gfs"]
-    p = gfs.defaults()
+    p = {**gfs.defaults(), "mark_gfs50": "off"}
     assert (p["entries"], p["exit_kind"]) == ("both", "weekly_60")
     f = tester.prepare(gfs, d, p)
     s = setups(d, {"htf_reading": p["htf_reading"]})
@@ -201,3 +201,69 @@ def test_realert_on_stored_icicibank_october_2021():
         assert bool(f.at[pd.Timestamp("2021-10-07"), "gfs_signal"]) == on
         assert bool(f.at[pd.Timestamp("2021-10-07"), "gfs_realert"]) == on
     assert cfg.get("realert") is True
+
+
+@pytest.mark.parametrize("variant", ["gfs50", "gfs_4060", "gfsm_any"])
+def test_variant_in_the_tester_matches_trend_study(variant):
+    """Stored DIVISLAB data (no download): the tester's GFS variant has the same signals as the research script and
+    mostly the same trades (candle-low stop, 150-day SMA exit). The tester waits for its warm-up and skips a signal while an
+    earlier order is live, so a few trades differ."""
+    from niftyta.data.store import DEFAULT_DB
+    from niftyta.strategies.base import config
+    if not DEFAULT_DB.exists():
+        pytest.skip("no stored database")
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from journal import bars
+    import trend_study as ts
+    from niftyta.backtest.costs import buy_cost_rate, load_costs, sell_cost_rate
+    from niftyta.backtest.portfolio import PortfolioConfig
+    from niftyta.pipeline import tester
+    from niftyta.strategies import all_strategies
+    d = bars("DIVISLAB")
+    s = all_strategies()["gfs"]
+    p = {**s.defaults(), "entries": variant, "exit_kind": "sma150_close"}
+    f = tester.prepare(s, d, p)
+    res, _ = tester.run({"DIVISLAB": f}, PortfolioConfig(max_positions=1, max_position_pct=1.0, initial_cash=1e6),
+                        f.index[0], f.index[-1], s, p)
+    cfg = dict(config()["gfs_video"])
+    sig, st = ts.signals(f[["open", "high", "low", "close"]], cfg)
+    c_ = load_costs()
+    roll = lambda n: f["close"].rolling(n).mean().to_numpy()      # noqa: E731
+    mine = ts.run(f, sig[variant], "sma150_close", st.rsi_day, st.rsi_week, roll(50),
+                  (buy_cost_rate(c_), sell_cost_rate(c_), c_["slippage_per_side"]), "candle", sma=roll(20),
+                  sma150=roll(150), sma50=roll(50))
+    assert len(mine) > 3
+    assert f["entry"].sum() == len(sig[variant])                    # the same signals
+    theirs = set(pd.to_datetime(res.trades.entry_date))
+    assert len(theirs & {t["entry_date"] for t in mine}) >= 0.75 * len(theirs)   # warm-up and order handling differ
+    assert set(res.trades.setup) == {variant}
+
+
+def test_gfs50_signals_are_marked_on_the_chart():
+    from niftyta.backtest.portfolio import PortfolioConfig
+    from niftyta.pipeline import tester
+    from niftyta.strategies import all_strategies
+    d = _stored_nifty().assign(adj_close=lambda x: x["close"])
+    gfs = all_strategies()["gfs"]
+    cfg = PortfolioConfig(max_positions=1, max_position_pct=1.0)
+
+    def notes_for(**extra):
+        p = {**gfs.defaults(), **extra}
+        f = tester.prepare(gfs, d, p)
+        res, _ = tester.run({"N": f}, cfg, f.index[0], f.index[-1], gfs, p)
+        return f, gfs.annotate(f, p, res)
+
+    f, on = notes_for()                                    # default: GFS 50 marked on top of the chosen entries
+    g50 = f.index[f["gfs50_signal"].to_numpy(bool)]
+    assert len(g50)
+    marked = {pd.Timestamp(m["time"]) for m in on["markers"] if m.get("text") == "GFS 50"}
+    assert marked and marked <= set(g50)
+    assert (on["signals"]["setup"] == "GFS 50").any()
+    _, off = notes_for(mark_gfs50="off")
+    assert not any(m.get("text") == "GFS 50" for m in off["markers"])
+    # picking GFS 50 as the entry marks the same days (once each) and names them
+    f2, own = notes_for(entries="gfs50", exit_kind="sma150_close")
+    assert {pd.Timestamp(m["time"]) for m in own["markers"] if m.get("shape") == "square"} == set(g50)
+    assert set(own["signals"]["setup"]) == {"GFS 50"}

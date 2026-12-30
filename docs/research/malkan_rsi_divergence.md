@@ -35,7 +35,7 @@ not (3:19–4:45). After a divergence the market makes a U-turn or turns sideway
   stays above 60: "second attempt, third attempt; that's how a pro trader is made", with the risk controlled (41:00–41:44).
 - Extra confirmations that add stars: loud move, candle pattern, **pro gap**, hammer, existing support (17:28).
 
-## Compared with our RSI divergence page
+## Compared with our divergence detector (the RSI divergence page was removed 2026-12-29)
 
 | | Malkan | Our scanner (`src/niftyta/indicators/divergence.py`) |
 |---|---|---|

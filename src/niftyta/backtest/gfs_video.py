@@ -288,11 +288,14 @@ def simulate(daily: pd.DataFrame, setup: Setup, cfg: dict | None = None, costs: 
 
 
 def advanced_setups(o: np.ndarray, h: np.ndarray, l: np.ndarray, c: np.ndarray, rsi: np.ndarray,
-                    htf_ok: np.ndarray, cfg: dict | None = None, top: float = 63.0, low: float = 57.0) -> dict:
+                    htf_ok: np.ndarray, cfg: dict | None = None, top: float = 63.0, low: float = 57.0,
+                    turn: str = "green") -> dict:
     """Advanced GFS (daily RSI dips from `top` and holds [low, top)) with the same entry, re-alert and reward rules as
     the value buy. Target for the reward check = the highest high since the dip began; if the alert candle is at or
     above it, the next older high above; none at all (a new high) -> a new-high trade, taken if the risk is at most
-    `new_high_risk` of the price. Returns arrays signal, alert, target, rr, realert."""
+    `new_high_risk` of the price. Returns arrays signal, alert, target, rr, realert.
+    `turn` is what counts as the turn candle (daily RSI must be up in every case): "green" = close above its open
+    (the playbook), "up" = close above the previous close, "any" = any colour."""
     cfg = {**DEFAULTS, **(cfg or {})}
     again = cfg.get("realert", False) in (True, "on")
     cap = cfg.get("new_high_risk", 0.05)
@@ -304,7 +307,8 @@ def advanced_setups(o: np.ndarray, h: np.ndarray, l: np.ndarray, c: np.ndarray, 
         r = rsi[t]
         if np.isnan(r):
             continue
-        if (start is not None and low <= lowest < top and htf_ok[t] and c[t] > o[t] and not np.isnan(rsi[t - 1])
+        colour = {"green": c[t] > o[t], "up": c[t] > c[t - 1], "any": True}[turn]
+        if (start is not None and low <= lowest < top and htf_ok[t] and colour and not np.isnan(rsi[t - 1])
                 and r > rsi[t - 1]):
             repeat = last_sig > start
             if not repeat or (again and failed_on(o, h, l, last_sig, t, cfg["alert_valid_bars"]) is not None):
@@ -329,3 +333,60 @@ def advanced_setups(o: np.ndarray, h: np.ndarray, l: np.ndarray, c: np.ndarray, 
         if lowest < low:
             start = None
     return {"signal": signal, "alert": alert, "target": target, "rr": rr, "realert": realert}
+
+
+# ---------- GFS variants (research rounds 5-9, docs/research/strategy_lab.md) ----------
+# Every variant needs a confirmation candle (green, daily RSI up) after a daily RSI pullback from 60, and buys above
+# it. They differ in the monthly/weekly condition and how deep the daily pullback may go.
+LITERAL = {"support": 40, "near_support": 45, "realert": False, "min_rr": 3.0}     # Malkan as stated in the video
+VARIANTS = {
+    "gfs40":     "GFS 40 (ours): M & W > 60, dip 38-43, re-alerts, reward >= 2.5",
+    "gfs40_lit": "GFS 40 (Malkan): M & W > 60, dip 40-45, reward >= 1:3",
+    "gfs50":     "GFS 50: M & W > 60, dip holds 50 (low 50-55)",
+    "gfs50_any": "GFS 50 wide: M & W > 60, dip holds 50 (low 50-60)",
+    "gfs60":     "GFS 60 (ours): M & W > 60, dip 57-63, reward >= 2.5",
+    "gfs60_any": "GFS 60 every signal: M & W > 60, dip 57-63, no reward check",
+    "gfs60_lit": "GFS 60 (Malkan numbers): dip 57-63, reward >= 1:3",
+    "gfs_4060":  "GFS 40-60 one rule: M & W > 60, dip holds 40 anywhere (40-60)",
+    "gfsm_40":   "Monthly GFS: M >= 60, W > 40, dip 40-45",
+    "gfsm_any":  "Monthly GFS wide: M >= 60, W > 40, dip 40-60",
+}
+
+
+def variant_signals(daily: pd.DataFrame, cfg: dict | None = None,
+                    names: tuple | None = None) -> tuple[dict[str, tuple[np.ndarray, np.ndarray]], Setup]:
+    """{variant: (signal bool array, swing-high target array)} for every GFS variant (or only `names`), and the
+    base Setup (live monthly/weekly RSI, ours GFS 40). Shared by the Strategy tester and scripts/trend_study.py."""
+    cfg = {**DEFAULTS, **(cfg or {})}
+    want = set(names or VARIANTS)
+    d = _bars(daily)
+    o, h, l, c = (d[k].to_numpy(float) for k in ("open", "high", "low", "close"))
+    s = setups(d, cfg)
+    out = {}
+    if "gfs40" in want:
+        out["gfs40"] = (s.alert, s.target)
+    if "gfs40_lit" in want:
+        lit = setups(d, {**cfg, **LITERAL})
+        out["gfs40_lit"] = (lit.alert, lit.target)
+    adv = {"gfs60": ({"realert": True, "min_rr": cfg["min_rr"]}, 63.0, 57.0, "alert"),
+           "gfs60_any": ({"realert": True, "min_rr": 0.0}, 63.0, 57.0, "alert"),
+           "gfs60_lit": (dict(LITERAL), 63.0, 57.0, "alert"),
+           "gfs50_any": ({"realert": True, "min_rr": 0.0}, 60.0, 50.0, "signal"),
+           "gfs_4060": ({"realert": True, "min_rr": 0.0}, 60.0, 40.0, "signal")}
+    for name, (extra, top, low, key) in adv.items():
+        if name in want:
+            a = advanced_setups(o, h, l, c, s.rsi_day, s.htf_ok, {**cfg, **extra}, top=top, low=low)
+            out[name] = (a[key], a["target"])
+    if "gfs50" in want:
+        f = setups(d, {**cfg, "support": 50, "near_support": 55, "realert": True, "min_rr": 0.0})
+        out["gfs50"] = (f.signal, f.target)
+    if want & {"gfsm_40", "gfsm_any"}:
+        w = setups(d, {**cfg, "htf_rsi_min": 40, "support": 40, "near_support": 45, "realert": True, "min_rr": 0.0})
+        with np.errstate(invalid="ignore"):
+            m_ok = (w.rsi_month >= 60) & (w.rsi_week > 40)
+        if "gfsm_40" in want:
+            out["gfsm_40"] = (w.signal & m_ok, w.target)
+        if "gfsm_any" in want:
+            a = advanced_setups(o, h, l, c, w.rsi_day, m_ok, {**cfg, "realert": True, "min_rr": 0.0}, top=60.0, low=40.0)
+            out["gfsm_any"] = (a["signal"], a["target"])
+    return out, s

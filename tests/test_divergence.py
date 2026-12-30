@@ -5,8 +5,6 @@ import pytest
 
 from niftyta.data.store import DEFAULT_DB
 from niftyta.indicators import divergence as dv
-from niftyta.pipeline import divergence_scan as ds
-from niftyta.reporting import divergence_chart
 
 
 def frame(low, high=None, close=None):
@@ -119,46 +117,6 @@ def test_scan_keeps_recent_signals_and_adds_name_and_rsi():
     assert dv.scan({}).empty
 
 
-def test_stock_universe_lists_and_sectors():
-    listing = pd.DataFrame({"Symbol": ["AAA", "BBB", "CCC"],
-                            "Industry": ["Information Technology", "Realty", "Information Technology"]})
-    avail = ["AAA", "BBB"]
-    assert ds.stock_universe("Nifty 500", listing, [], [], avail) == ["AAA", "BBB"]
-    assert ds.stock_universe("Nifty 50", listing, [], ["BBB", "ZZZ"], avail) == ["BBB"]
-    assert ds.stock_universe("Nifty Bank", listing, ["AAA"], [], avail) == ["AAA"]
-    assert ds.stock_universe("Nifty IT", listing, [], [], avail) == ["AAA"]
-
-
-def test_load_from_a_small_database(tmp_path):
-    db = tmp_path / "t.duckdb"
-    d = pd.bdate_range("2024-01-01", periods=5)
-    with duckdb.connect(str(db)) as conn:
-        conn.execute("CREATE TABLE index_daily (index_name VARCHAR, date DATE, open DOUBLE, high DOUBLE, "
-                     "low DOUBLE, close DOUBLE)")
-        conn.execute("CREATE TABLE yfinance_prices_daily (symbol VARCHAR, date DATE, open DOUBLE, high DOUBLE, "
-                     "low DOUBLE, close DOUBLE, adj_close DOUBLE, volume DOUBLE)")
-        for i, day in enumerate(d):
-            conn.execute("INSERT INTO index_daily VALUES ('Nifty IT', ?, 1, 2, 0.5, ?)", [day.date(), 1 + i])
-            conn.execute("INSERT INTO yfinance_prices_daily VALUES ('AAA', ?, 10, 12, 8, 10, 5, 100)", [day.date()])
-    idx = ds.load_indices(["Nifty IT", "Missing"], db=db)
-    assert list(idx) == ["Nifty IT"] and list(idx["Nifty IT"]["close"]) == [1, 2, 3, 4, 5]
-    stk = ds.load_stocks(["AAA"], db=db)["AAA"]
-    assert stk["close"].iloc[0] == 5 and stk["high"].iloc[0] == 6     # scaled by adj_close / close
-
-
-# --- chart ---
-def test_chart_markers_are_sorted_and_labelled():
-    found = []
-    for kind in (dv.HIDDEN_BEARISH, dv.REGULAR_BULLISH):
-        bars, rsi = two_swings(kind, p2=30 if kind == dv.REGULAR_BULLISH else 28)
-        found.append(dv.detect(bars, rsi_values=rsi))
-    found = pd.concat(found, ignore_index=True)
-    marks = divergence_chart.markers(found)
-    assert [m["time"] for m in marks] == sorted(m["time"] for m in marks)
-    assert {m["text"] for m in marks} == {"R+", "H-"}
-    assert divergence_chart.style(dv.HIDDEN_BEARISH) == "dashed" and divergence_chart.colour("Regular bullish") == "#008300"
-
-
 # --- against TradingView ---
 # Signals of TradingView's built-in RSI divergence rules (RSI 14, lookback 5/5, range 5-60, lows and highs) on
 # NSE:BANKNIFTY daily, read on 2026-12-19 with run_pine_indicator. Positive: regular, negative: hidden.
@@ -172,7 +130,10 @@ TV_BANKNIFTY = {
 
 @pytest.mark.skipif(not DEFAULT_DB.exists(), reason="no stored database")
 def test_matches_tradingview_on_nifty_bank():
-    bars = ds.load_indices(["Nifty Bank"], years=12)["Nifty Bank"]
+    with duckdb.connect(str(DEFAULT_DB), read_only=True) as conn:
+        bars = conn.execute("SELECT date, open, high, low, close FROM index_daily WHERE index_name = 'Nifty Bank' "
+                            "ORDER BY date").df()
+    bars = bars.assign(date=pd.to_datetime(bars.date)).set_index("date")
     if bars.index.max() < pd.Timestamp("2026-11-27"):
         pytest.skip("database ends before the TradingView reading")
     bars = bars.loc[:"2026-11-27"]

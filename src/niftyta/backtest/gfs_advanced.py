@@ -172,10 +172,12 @@ def summary(t: pd.DataFrame, by: list[str]) -> pd.DataFrame:
 
 def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: np.ndarray, week: np.ndarray,
              exit_kind: str = "weekly_60", costs: dict | None = None, initial_cash: float = 100_000.0,
-             valid: int = 2) -> Result:
+             valid: int = 2, stop_pct: float = 0.0, labels: tuple = ("value 40", "advanced 60")) -> Result:
     """One position at a time, all capital, for the tester. Signals from either entry (value or advanced): buy stop
     above the signal candle (live `valid` days, cancelled if its low breaks first), first stop below its low, then
-    the chosen exit (EXITS). Close-based exits sell at the next open."""
+    the chosen exit (EXITS). Close-based exits sell at the next open. stop_pct > 0: the first stop is that share
+    below the fill price instead of the candle low (the order is still cancelled if the candle low breaks first).
+    labels: the setup names for value / advanced signals (a GFS variant passes its own name)."""
     c_ = costs or load_costs()
     buy_r, sell_r, slip = buy_cost_rate(c_), sell_cost_rate(c_), c_["slippage_per_side"]
     dp = c_.get("dp_charge_per_sell_inr", 0.0)
@@ -185,6 +187,7 @@ def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: 
     cash, pos, pending, trades, outcome = initial_cash, None, None, [], {}
     equity, held, sell_next = np.empty(n), 0, None
     trail = int(exit_kind.split("_")[1]) if exit_kind.startswith("trail_") else 0
+    sma150 = pd.Series(c).rolling(150).mean().to_numpy()
 
     def sell(k: int, raw: float, reason: str) -> None:
         nonlocal cash, pos
@@ -218,13 +221,14 @@ def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: 
                 px = fill * (1 + slip)
                 shares = int(np.floor(cash / (1 + buy_r) / px))
                 outcome[pending["day"]] = "traded" if shares > 0 else "not filled: no cash"
-                if shares > 0 and px > pending["sl"]:
+                sl0 = px * (1 - stop_pct) if stop_pct > 0 else pending["sl"]
+                if shares > 0 and px > sl0:
                     gross = shares * px
                     fee = gross * buy_r
                     cash -= gross + fee
-                    risk = px - pending["sl"]
+                    risk = px - sl0
                     pos = {"date": dates[k], "px": px, "shares": shares, "gross": gross, "fee": fee,
-                           "sl": pending["sl"], "sl0": pending["sl"], "risk": risk, "day": pending["day"],
+                           "sl": sl0, "sl0": sl0, "risk": risk, "day": pending["day"],
                            "setup": pending["setup"], "k0": k,
                            "target": px + 2 * risk if exit_kind == "target_2R" else np.nan}
                 pending = None
@@ -248,6 +252,8 @@ def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: 
                 sell_next = "daily RSI closed below 40"
             elif exit_kind == "weekly_60" and not np.isnan(week[k]) and week[k] < 60:
                 sell_next = "weekly RSI below 60"
+            elif exit_kind == "sma150_close" and not np.isnan(sma150[k]) and c[k] < sma150[k]:
+                sell_next = "closed below the 150-day SMA"
         if value[k] or advanced[k]:
             if pos is not None:
                 outcome[k] = "skipped: already in a trade"
@@ -255,12 +261,12 @@ def simulate(daily: pd.DataFrame, value: np.ndarray, advanced: np.ndarray, rsi: 
                 outcome[k] = "skipped: earlier order still live"
             else:
                 pending = {"first": k + 1, "expires": k + valid, "stop": h[k], "sl": l[k], "day": k,
-                           "setup": "value 40" if value[k] else "advanced 60"}
+                           "setup": labels[0] if value[k] else labels[1]}
         equity[k] = cash + (pos["shares"] * c[k] if pos is not None else 0.0)
         held += pos is not None
     if pending is not None:
         outcome[pending["day"]] = "order still live at the end of the data"
-    signals = [{"date": dates[k], "setup": "value 40" if value[k] else "advanced 60",
+    signals = [{"date": dates[k], "setup": labels[0] if value[k] else labels[1],
                 "status": outcome.get(k, "not checked")} for k in np.flatnonzero(value | advanced)]
     open_now = [] if pos is None else [{"entry_date": pos["date"], "entry_price": pos["px"], "shares": pos["shares"],
                                         "stop": pos["sl"], "target": pos["target"], "value": pos["shares"] * c[-1]}]

@@ -38,6 +38,10 @@ SCANS = {
         "about": "Pullback: daily RSI(14) between 38 and 44",
         "daily": ["daily rsi( 14 ) >= 38", "daily rsi( 14 ) <= 44"],
     },
+    "advanced_buy": {
+        "about": "GFS 60 zone: daily RSI(14) between 57 and 63 (our advanced GFS band)",
+        "daily": ["daily rsi( 14 ) >= 57", "daily rsi( 14 ) <= 63"],
+    },
     "momentum_buy": {
         "about": "Strength: daily RSI(14) above 58",
         "daily": ["daily rsi( 14 ) > 58"],

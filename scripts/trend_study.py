@@ -2,16 +2,11 @@
 stock, costs included, R measured from the first stop. Other methods are parked for another day (2026-12-29; a local
 copy of the old all-methods version is in reports/later/, git-ignored).
 
-Entries (all need monthly and weekly RSI above 60, read live; buy-stop above the confirmation candle for 2 days):
-  gfs40      ours: daily RSI pullback from 60 holds 38-43, re-alerts, reward >= 2.5 to the swing high
-  gfs40_lit  Malkan literal: zone 40-45, no re-alert, reward >= 1:3
-  gfs60      ours: RSI dips from 63 into 57-63 and turns up, re-alerts, reward >= 2.5 (or a new high, risk <= 5%)
-  gfs60_any  gfs60 without the reward check (every GFS 60 confirmation candle)
-  gfs60_lit  gfs60 with Malkan's numbers: no re-alert, reward >= 1:3
-  gfs60_s60  ours, but the dip must hold 60 itself (lowest RSI 60-63)
-  + "_mkt"   any entry, only when Nifty 500 weekly RSI (live) is above 60 on the signal day
+Entries: every GFS variant in niftyta.backtest.gfs_video.VARIANTS (gfs40, gfs40_lit, gfs50, gfs50_any, gfs60,
+  gfs60_any, gfs60_lit, gfs_4060, gfsm_40, gfsm_any; rules there and in docs/strategies/gfs_playbook.md section 7),
+  each also with "_mkt" = only when Nifty 500 weekly RSI (live) is above 60 on the signal day.
 Exits (stop at the signal candle's low until the exit takes over):
-  trail3_1R  3-candle-low trail once +1R is reached
+  trail3_1R  3-candle-low trail once +1R is reached (trailN_1R: any N, e.g. trail5_1R)
   low20      trail under the lowest low of the last 20 candles (from the entry)
   rsi_55     sell next open after daily RSI closes below 55
   rsi_40     sell next open after daily RSI closes below 40
@@ -60,37 +55,27 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from niftyta.backtest.costs import buy_cost_rate, load_costs, sell_cost_rate  # noqa: E402
-from niftyta.backtest.gfs_video import advanced_setups, setups  # noqa: E402
+from niftyta.backtest.gfs_video import VARIANTS, setups, variant_signals  # noqa: E402
 from niftyta.data.store import DEFAULT_DB  # noqa: E402
 from niftyta.reporting.run_record import md_table, save_run  # noqa: E402
 from niftyta.strategies.base import config  # noqa: E402
 
 OUT = ROOT / "reports" / "trend_study"
-ENTRIES = ("gfs40", "gfs40_lit", "gfs60", "gfs60_any", "gfs60_lit", "gfs60_s60")
+ENTRIES = tuple(VARIANTS)
 EXITS = ("malkan", "trail3_1R", "low20", "rsi_55", "rsi_40", "weekly_60", "ema50", "sma20_close", "sma20_trail",
          "rsi_after70", "be2R_rsi40", "chandelier3", "low10", "sma150_close", "rsi40_or_chand", "rsi40_or_sma150",
          "sma50_close", "weekly_50")
 STOPS = ("candle", "swing5", "atr2", "pct5", "pct8", "atr3", "swing10")
 SPLIT = pd.Timestamp("2022-01-01")
 VALID = 2
-# Malkan as stated in the video: zone 40-45, no re-alert, reward at least 1:3 (exit "malkan" books at the swing high)
-LITERAL = {"support": 40, "near_support": 45, "realert": False, "min_rr": 3.0}
 
 
 def signals(d: pd.DataFrame, cfg: dict, mkt: np.ndarray | None = None) -> dict:
-    """GFS signals only. Each signal = (candle index, buy-stop price, candle low, swing-high target or NaN)."""
-    o, h, l, c = (d[k].to_numpy(float) for k in ("open", "high", "low", "close"))
-    s = setups(d, cfg)
-    lit = setups(d, {**cfg, **LITERAL})
-    sig = lambda idx, tgt: [(t, h[t], l[t], tgt[t]) for t in idx]   # noqa: E731
-    out = {"gfs40": sig(np.flatnonzero(s.alert), s.target),
-           "gfs40_lit": sig(np.flatnonzero(lit.alert), lit.target)}
-    for name, extra, top, low in (("gfs60", {"realert": True, "min_rr": cfg["min_rr"]}, 63.0, 57.0),
-                                  ("gfs60_any", {"realert": True, "min_rr": 0.0}, 63.0, 57.0),
-                                  ("gfs60_lit", {**LITERAL}, 63.0, 57.0),
-                                  ("gfs60_s60", {"realert": True, "min_rr": cfg["min_rr"]}, 63.0, 60.0)):
-        a = advanced_setups(o, h, l, c, s.rsi_day, s.htf_ok, {**cfg, **extra}, top=top, low=low)
-        out[name] = sig(np.flatnonzero(a["alert"]), a["target"])
+    """GFS signals only (rules in niftyta.backtest.gfs_video.VARIANTS). Each signal = (candle index, buy-stop price,
+    candle low, swing-high target or NaN)."""
+    h, l = d["high"].to_numpy(float), d["low"].to_numpy(float)
+    var, s = variant_signals(d, cfg)
+    out = {name: [(t, h[t], l[t], tgt[t]) for t in np.flatnonzero(sig)] for name, (sig, tgt) in var.items()}
     if mkt is not None:                       # market filter: Nifty 500 weekly RSI (live) above 60 on the signal day
         for name in list(out):
             out[name + "_mkt"] = [x for x in out[name] if mkt[x[0]] > 60]
@@ -143,10 +128,11 @@ def run(d: pd.DataFrame, sigs: list, exit_kind: str, rsi: np.ndarray, week: np.n
                 on = on or rsi[j] >= 60
                 if on and j >= 2:
                     sl = max(sl, l[j - 2:j + 1].min())
-            elif exit_kind == "trail3_1R":
+            elif exit_kind.startswith("trail") and exit_kind.endswith("_1R"):   # trail3_1R, trail5_1R, ...
+                nb = int(exit_kind[5:-3])
                 on = on or h[j] >= px + risk
-                if on and j >= 2:
-                    sl = max(sl, l[j - 2:j + 1].min())
+                if on and j >= nb - 1:
+                    sl = max(sl, l[j - nb + 1:j + 1].min())
             elif exit_kind in ("chandelier3", "rsi40_or_chand"):
                 top = max(top, h[j])
                 if not np.isnan(atr[j]):
@@ -307,7 +293,7 @@ def main() -> None:
     (OUT / "README.md").write_text(summary)
     save_run("trend_study", {f: OUT / f for f in ("summary.csv", "by_year.csv", "trades.csv")},
              [ROOT / "docs" / "strategies" / "gfs_playbook.md"],
-             {"parameters": {**cfg, "entries": entries, "exits": exits, "stops": stops, "literal": LITERAL,
+             {"parameters": {**cfg, "entries": entries, "exits": exits, "stops": stops, 
                              "valid_days": VALID, "split": str(SPLIT.date())}},
              summary, headline={"trades": int(best.trades), "win_rate": best.win_rate, "avg_R": best.avg_R,
                                 "total_R": best.total_R, "profit_factor": best.profit_factor},

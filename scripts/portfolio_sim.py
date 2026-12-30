@@ -14,6 +14,8 @@ Sizing (--sizing):
   equal    each trade gets --cap of equity, whatever the stop
   brake    like risk, but half the risk while equity is more than 10% below its peak (back to full at a new high)
   score    like risk x (0.5 if the stock has no or negative GFS history, 1 if positive, 1.5 if > +1R per trade)
+--examples N shows N real trades of each combo (spread from tight to wide stops) sized two ways on --capital:
+  spend 1% of the account (fixed amount) vs risk 1% of the account (amount = risk / stop distance, max --cap).
 --grid runs a fixed table of sizing x rank choices for each combo (risk 0.5/1/2%, equal 10%, brake, score).
 --min-history X skips signals whose history score is below X (stocks with no history are kept).
 
@@ -99,6 +101,7 @@ def main() -> None:
     ap.add_argument("--rank", default="symbol", choices=["symbol", "history", "rs"])
     ap.add_argument("--min-history", type=float, default=None)
     ap.add_argument("--sizing", default="risk", choices=["risk", "equal", "brake", "score"])
+    ap.add_argument("--examples", type=int, default=0, help="show N example trades sized both ways")
     ap.add_argument("--grid", action="store_true", help="compare the standard sizing x rank table")
     ap.add_argument("--by-stock", type=int, default=0, metavar="N",
                     help="instead: the N best stocks per combo by total R (trades, win %%, avg R, total R)")
@@ -114,6 +117,21 @@ def main() -> None:
                                           total_pct=("return", lambda r: (r + 1).prod() * 100 - 100))
             print(f"\n{combo}: best {a.by_stock} of {len(top)} stocks")
             print(top.sort_values("total_R", ascending=False).head(a.by_stock).round(1).to_string())
+        return
+    if a.examples:
+        for combo in a.combo:
+            e, x, s = combo.split(",")
+            g = t[(t.entry == e) & (t.exit == x) & (t.stop == s)].sort_values("risk_pct").reset_index(drop=True)
+            pick = g.iloc[[round(i * (len(g) - 1) / (a.examples - 1)) for i in range(a.examples)]]
+            spend = a.capital * 0.01
+            rows = [{"symbol": r.symbol, "entry_date": r.entry_date.date(), "stop_dist_%": round(r.risk_pct * 100, 1),
+                     "result_%": round(r.ret * 100, 1), "R": round(r.R, 1),
+                     "fixed: spent": round(spend), "fixed: P&L": round(spend * r.ret),
+                     "risk 1%: spent": round(min(a.capital * 0.01 / r.risk_pct, a.capital * a.cap)),
+                     "risk 1%: P&L": round(min(a.capital * 0.01 / r.risk_pct, a.capital * a.cap) * r.ret)}
+                    for r in pick.rename(columns={"return": "ret"}).itertuples()]
+            print(f"\n{combo}: {a.examples} trades from tightest to widest stop, account {a.capital:,.0f}")
+            print(pd.DataFrame(rows).to_string(index=False))
         return
     rows = []
     for combo in a.combo:

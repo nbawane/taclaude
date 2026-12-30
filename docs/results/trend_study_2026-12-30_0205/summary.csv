@@ -1,0 +1,5 @@
+entry,exit,stop,trades,win_rate,avg_R,median_R,total_R,R_without_top_20,profit_factor,stocks_positive,avg_days,years_positive,worst_year_R,avg_R_2017_21,avg_R_2022_26,trades_2022_26
+gfs40,sma150_close,pct8,4,0.25,-0.677,-1.02,-2.7,,0.12,0.0,57.5,0.0,-1.0,-0.562,-1.024,1
+gfs50,sma150_close,pct8,19,0.368,1.116,-0.72,21.2,,3.1,1.0,144.5,0.5,-2.0,1.65,0.522,9
+gfs50_any,sma150_close,pct8,25,0.28,0.73,-0.98,18.2,-5.1,2.15,1.0,126.4,0.45,-2.6,1.412,0.099,13
+gfs60_any,sma150_close,pct8,21,0.286,0.986,-0.27,20.7,-1.0,3.25,1.0,153.3,0.42,-1.7,1.637,0.394,11

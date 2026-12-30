@@ -176,3 +176,60 @@ the trail from +1R (2026-12-28); a lower high inside the line is only a warning 
 | No R:R check | Skip below 1:3 (new-high trades: risk ≤ 5% instead) |
 | Weekly hugging 60 (precaution P1) | Not Malkan's; keep it only as a note in the journal |
 | Monthly and weekly RSI from the last **completed** candles | **Live**: the candles still forming, as at the day's close (60–62 = weaker). Both tracked: all stocks, video rules, completed 299 trades +0.04R PF 1.16 vs live 197 trades +0.18R PF 1.33 (runs gfs_video_2026-12-26_1807 / _1808) |
+
+## 6. RSI divergence: what it is worth (tested 2026-12-30; not a GFS rule)
+Contra setups are for later; this records what the data says, so a divergence on the chart is read correctly.
+Rules = the chart's Divergence button: RSI 14, swings with 5 candles each side (weekly: 3), the two swings at most
+10 candles apart, bearish needs the first RSI high >= 60, bullish the first RSI low <= 40. Counted from the day the
+divergence first becomes visible (5 candles after the second swing; weekly 3). "Worked" = price moved 5% or 10% the
+other way before breaking the divergence's own top/bottom, within 60 days (weekly: 12 weeks).
+Script: `scripts/divergence_study.py` (list of every signal: `--list`).
+
+205 bucket stocks, 2010-2026:
+
+| Chart | Divergence | Signals | Reached 5% | Reached 10% | Top/bottom broken later | Median move from visible day |
+|---|---|---|---|---|---|---|
+| daily | bearish | 2227 | 46% | 29% | 75% | 4.2% |
+| daily | bullish | 1432 | 57% | 41% | 66% | 7.1% |
+| weekly | bearish | 1383 | 56% | 35% | 60% | 6.2% |
+| **weekly** | **bullish** | 559 | **65%** | **50%** | **44%** | **10.1%** |
+
+Indices, 2016-2026 (too few to trust): Nifty 50 daily 8 divergences, none reached 10% (bullish: none reached 5%);
+Nifty Bank daily 13, 6 reached 5%, 1 reached 10%; weekly divergences on Nifty 50 / Bank / 500: 9 of 16 reached 5%,
+6 reached 10%.
+
+**How to read a divergence**
+- Weekly beats daily; bullish beats bearish. A weekly bullish divergence led to a 10% rise half the time.
+- A daily bearish divergence in an uptrend is mostly a pause: 3 in 4 tops were exceeded within 60 days. Do not exit a
+  GFS trade on it alone; the trade's own stop and exit decide.
+- By the time a divergence is visible, much of the move from the swing is gone (median 15-30% from the swing, 4-10%
+  from the visible day).
+- Not yet compared with random days (stocks often move 5-10% in 60 days anyway), so part of the rate may be normal
+  movement.
+
+## 7. All GFS variants (added 2026-12-30; in the Strategy tester under Entries)
+Every variant: monthly and weekly condition true, daily RSI pulls back from 60, holds its level, then the
+**confirmation candle** (green, daily RSI up); buy above its high for 2 days, cancelled if its low breaks first.
+Rules in code: `src/niftyta/backtest/gfs_video.py` (`VARIANTS`, `variant_signals`), shared by the tester and
+`scripts/trend_study.py`. In the tester pick the variant under **Entries**, then **Exit** (the stop is always the confirmation candle's low).
+
+| Variant | Monthly | Weekly | Daily pullback holds | Reward check | Trades* | Avg R* | Stocks +* |
+|---|---|---|---|---|---|---|---|
+| GFS 40 (ours) | > 60 | > 60 | 38, low 38-43 | >= 2.5 | 325 | +1.24 | 49% |
+| GFS 40 (Malkan) | > 60 | > 60 | 40, low 40-45 | >= 1:3 | - | - | - |
+| **GFS 50** | > 60 | > 60 | 50, low 50-55 | none | 1580 | **+1.47** | 75% |
+| GFS 50 wide | > 60 | > 60 | 50, low 50-60 | none | 2286 | +1.45 | 84% |
+| GFS 60 (ours) | > 60 | > 60 | 57, low 57-63 | >= 2.5 | - | - | - |
+| GFS 60 every signal | > 60 | > 60 | 57, low 57-63 | none | 2012 | +1.45 | 80% |
+| GFS 60 (Malkan numbers) | > 60 | > 60 | 57, low 57-63 | >= 1:3 | - | - | - |
+| GFS 40-60 one rule | > 60 | > 60 | 40, low 40-60 | none | 2540 | +1.37 | 86% |
+| Monthly GFS | >= 60 | > 40 | 40, low 40-45 | none | 1671 | +0.93 | 69% |
+| Monthly GFS wide | >= 60 | > 40 | 40, low 40-60 | none | 3878 | +0.96 | **88%** |
+
+\* Research setting, to be rerun with the candle-low stop: 205 bucket stocks, 2010-2026, 8% stop, exit on a close below the 150-day SMA (round 9).
+Best in money (₹10 L, 0.5% risk, max 8% per stock): GFS 50, 19.3% a year, drawdown -13%.
+Why: the gaps between the old rules (43-57) left out pullbacks like LT 2 May 2014 (low 45.9), caught only by the
+40-60 and monthly variants. **Stop (decided 2026-12-30 with the user): always just below the confirmation candle's low**, for every
+variant. No 8% / 5% stops (too much risk). Exit candidates: close below
+the 150-day SMA or daily RSI < 40; the 3-candle trail was weakest for every variant. The table above used the 8%
+stop only as a research setting.

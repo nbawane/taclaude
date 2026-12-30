@@ -67,3 +67,38 @@ Run: `docs/results/trend_study_2026-12-29_*` "round 6"; money with `scripts/port
   whatever the sizing. GFS 40 (+ Nifty 500 filter) is too rare to fill an account (8% CAGR, DD -8%).
 **Conclusion:** sizing is not the lever. Use 0.5% risk, max 8% per stock. More return has to come from the rules
 (a shorter hold that keeps the R, or better signals), not from sizing.
+
+## Round 7 (2026-12-30): "monthly GFS" (monthly RSI >= 60, weekly > 40, daily > 40), data now 2010-2026
+Run: `docs/results/trend_study_2026-12-30_*` "round 7". Stock prices now start Dec 2009 (Yahoo refresh), so every
+entry has more trades than in rounds 5-6 and money runs cover 2010-2026 (16 years, incl. 2010-17 which was good).
+New entries: gfsm_40 (daily dip from 60 holds 40, low 40-45, confirmation candle), gfsm_any (dip anywhere 40-60).
+
+| Entry | Exit | Stop | Trades | Win | Avg R | PF | Stocks + | Years + | Worst year |
+|---|---|---|---|---|---|---|---|---|---|
+| gfs60_any | 150-SMA | 8% | 2012 | 33% | +1.45 | **3.35** | 80% | 69% | **-48R** |
+| **gfsm_any** | 150-SMA | 8% | **3878** | 31% | +0.96 | 2.99 | **88%** | **75%** | -105R |
+| gfsm_40 | 150-SMA | 8% | 1671 | 33% | +0.93 | 2.88 | 69% | 62% | -36R |
+| gfs40 | 150-SMA | 8% | 325 | 38% | +1.24 | 3.15 | 49% | 69% | -6R |
+
+Money, ₹10 L, 2010-2026: risk 0.5% / max 8% per stock: gfs60_any ₹1.31 Cr, **17.6% CAGR, DD -14%**; gfsm_any ₹1.19 Cr,
+16.9%, DD -21%; gfsm_40 ₹1.08 Cr, 16.2%, DD -19%; gfs40 ₹44 L, 10.1%, DD -14%. Spending 1% per trade: gfsm_any 13.7%
+(DD -11%) beats gfs60_any 11.5% (DD -10%), because it fills more of the account.
+**Conclusion:** the monthly variant is a real edge and the broadest (88% of stocks positive, most trades), but per
+trade and per rupee of drawdown GFS 60 is still better. With small fixed slices it earns more (more signals to fill
+the account). Trend exit + 8% stop again best for every entry; Malkan's target exit negative for all.
+
+## Round 8 (2026-12-30): "GFS 50" (monthly and weekly RSI > 60, daily pullback holds 50)
+Run: `docs/results/trend_study_2026-12-30_*` "round 8". gfs50 = dip from 60 with low 50-55; gfs50_any = low 50-60.
+8% stop, 150-day SMA exit (the best exit for every entry again):
+
+| Entry | Trades | Win | Avg R | PF | Stocks + | Worst year | 17-21 / 22-26 | Money 0.5% risk, max 8% | Spend 1% each |
+|---|---|---|---|---|---|---|---|---|---|
+| **gfs50** (50-55) | 1580 | 33% | **+1.47** | **3.38** | 75% | -52R | +1.51 / +1.39 | **₹1.64 Cr, 19.3%, DD -13%** | 9.8%, DD -7% |
+| gfs50_any (50-60) | 2286 | 33% | +1.45 | 3.35 | 84% | -68R | +1.50 / +1.34 | ₹1.65 Cr, 19.3%, DD -17% | 12.6%, DD -10% |
+| gfs60_any | 2012 | 33% | +1.45 | 3.35 | 80% | -48R | +1.54 / +1.27 | ₹1.31 Cr, 17.6%, DD -14% | 11.5%, DD -10% |
+| gfsm_any | 3878 | 31% | +0.96 | 2.99 | 88% | -105R | +0.99 / +0.91 | ₹1.19 Cr, 16.9%, DD -21% | 13.7%, DD -11% |
+| gfs40 | 325 | 38% | +1.24 | 3.15 | 49% | -6R | +1.13 / +1.50 | ₹44 L, 10.1%, DD -14% | 2.1% |
+
+**Conclusion:** GFS 50 (daily pullback holding 50, near 50-55) is the best GFS so far in money: highest CAGR with the
+lowest drawdown at 0.5% risk. Per trade it ties GFS 60; it gives more trades than GFS 40 by 5x. 3-candle trail and
+RSI-40 exit again weaker than the 150-SMA exit for every entry.
