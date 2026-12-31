@@ -1,0 +1,2 @@
+entry,exit,stop,trades,win_rate,avg_R,median_R,total_R,R_without_top_20,profit_factor,stocks_positive,avg_days,years_positive,worst_year_R,avg_R_2017_21,avg_R_2022_26,trades_2022_26
+cup_hilip,sma150_close,candle,3517,0.225,1.03,-1.02,3621.1,2436.9,2.32,0.36,78.5,0.47,-112.3,0.756,1.401,1493

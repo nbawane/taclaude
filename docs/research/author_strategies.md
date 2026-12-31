@@ -53,3 +53,21 @@ Weinstein last 5 years: 2,275 trades, +17.0% a trade, every year positive. **But
 previous 8 weeks, our reading) is far: 26% typical risk.** Its stop and base/volume numbers must be confirmed from
 the book before trusting this. Darvas and Turtle as published did not work on Indian stocks: too many small losses
 for the trend they catch (Turtle was built for futures, with pyramiding not modelled here).
+
+### Compared with our own cup mix (`cup_hilip`, not an author's): same universe
+Run `docs/results/trend_study_2026-12-31_1644`. Higher lip, handle optional, buy above the breakout candle, candle-low
+stop, 150-day SMA exit. 2011-2026: 3,517 trades, 23% win, +6.9% a trade, risk 6.6%, PF 2.25, 37% of stocks positive,
+₹34 L (7.8%/yr, DD -38.5%; 2,489 signals found no cash). Last 5 years: 1,493 trades, +9.0% a trade, 9.1%/yr, DD -28%.
+Average trade by year: 2023 +29.2%, 2024 -2.7%, 2025 -0.6%, 2026 +0.3%. On today's 499 stocks it had made 19.9%/yr:
+most of that edge was survivorship. Weinstein beats it on this universe (16.4%/yr vs 7.8%; last 5 years 14.0% vs 9.1%).
+
+### Weinstein vs our cup mix on today's 499 stocks (survivorship: stocks still listed today)
+Run `docs/results/trend_study_2026-12-31_1647` (`--universe all`). ₹10 L, 0.5% risk, max 8%.
+
+| | Trades | Win | Avg / trade | Risk | PF | Stocks + | 2011-2026 | Last 5 years |
+|---|---|---|---|---|---|---|---|---|
+| Weinstein Stage 2 | 2,852 | 49% | +27.1% | 23.5% | 5.06 | 81% | ₹3.31 Cr, 23.8%/yr, DD -17.5% | 22.6%/yr, DD -12.7% |
+| Our cup mix (cup_hilip) | 2,096 | 25% | +11.7% | 5.6% | 3.55 | 56% | ₹1.92 Cr, 19.9%/yr, DD -31.6% | 20.7%/yr, DD -20.4% |
+
+Both look far better on today's 499 stocks than on the point-in-time top 1000 (Weinstein 16.4%/yr, cup mix 7.8%/yr):
+the 499 list only holds stocks that survived and grew. Weinstein loses less of its edge (-7 points vs -12).

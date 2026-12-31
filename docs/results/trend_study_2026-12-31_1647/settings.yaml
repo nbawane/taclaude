@@ -1,0 +1,39 @@
+run: trend_study
+time: '2026-12-31T16:47:26'
+command: python scripts/trend_study.py --universe all --entries weinstein,cup_hilip
+  --exits w30,sma150_close --label Weinstein vs our cup mix on today's 499 stocks
+  --top 4
+code:
+  commit: 960ceb8
+  uncommitted_changes:
+  - ocs/research/author_strategies.md
+  - docs/results/README.md
+  - docs/results/runs.csv
+  - '"Cup with Handle.html"'
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/results/trend_study_2026-12-31_1644/
+  - docs/results/trend_study_2026-12-31_1647/
+parameters:
+  rsi_period: 14
+  htf_rsi_min: 60
+  htf_reading: live
+  support: 38
+  near_support: 43
+  realert: true
+  reset_rsi: 60
+  lookback: 60
+  alert_valid_bars: 2
+  min_rr: 2.5
+  video_target: trail_1r
+  trail_bars: 3
+  entries:
+  - weinstein
+  - cup_hilip
+  exits:
+  - w30
+  - sma150_close
+  stops:
+  - candle
+  valid_days: 2
+  split: '2022-01-01'

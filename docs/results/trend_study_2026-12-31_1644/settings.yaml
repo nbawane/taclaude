@@ -1,0 +1,33 @@
+run: trend_study
+time: '2026-12-31T16:44:14'
+command: python scripts/trend_study.py --universe nse --top-n 1000 --entries cup_hilip
+  --exits sma150_close --label our cup mix (cup_hilip) on NSE top 1000, to compare
+  with the authors --top 3
+code:
+  commit: 960ceb8
+  uncommitted_changes:
+  - '"Cup with Handle.html"'
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/results/trend_study_2026-12-31_1644/
+parameters:
+  rsi_period: 14
+  htf_rsi_min: 60
+  htf_reading: live
+  support: 38
+  near_support: 43
+  realert: true
+  reset_rsi: 60
+  lookback: 60
+  alert_valid_bars: 2
+  min_rr: 2.5
+  video_target: trail_1r
+  trail_bars: 3
+  entries:
+  - cup_hilip
+  exits:
+  - sma150_close
+  stops:
+  - candle
+  valid_days: 2
+  split: '2022-01-01'
