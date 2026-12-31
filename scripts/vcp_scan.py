@@ -13,8 +13,17 @@ Scan (every stock, trend template true incl. relative strength rank >= 70):
                reports/vcp_backtest/trades.csv (portfolio_sim.py format: entry vcp_m, stop contraction) and saves the run
                (docs/results/, runs.csv). Money: portfolio_sim.py --trades reports/vcp_backtest/trades.csv
                --combo vcp_m,sma50_close,contraction --risk 0.005 --cap 0.08
+               Also writes docs/strategies/vcp_occurrences.csv: EVERY VCP breakout (stock, setup and breakout day,
+               pivot, stop, contractions, volume, stop day, max gain, and the trade result if it was taken).
+
+--explain SYM:DATE   every rule pass/fail on that day's close, with a chart (reports/vcp_explain_SYM_DATE.html; with
+               --png PATH also a picture via headless Chrome)
+--examples     real examples from the data: VCP breakouts that pass every rule, and near misses that fail exactly one
+               rule (one list per rule), the most recent first (--per N each)
 
 Usage: .venv/bin/python scripts/vcp_scan.py [--symbols A,B | --bucket] [--recent 5] [--max-to-pivot 8] [--csv out.csv]
+       .venv/bin/python scripts/vcp_scan.py --explain MEDANTA:2026-12-11 [--png docs/strategies/images/x.png]
+       .venv/bin/python scripts/vcp_scan.py --examples [--bucket] [--per 3]
        .venv/bin/python scripts/vcp_scan.py --backtest [--bucket] [--label "..."]
        .venv/bin/python scripts/vcp_scan.py --show PHOENIXLTD[:2026-12-28]   (interactive chart of one VCP breakout)
        .venv/bin/python scripts/vcp_scan.py --weekly SYM --legs HIGHDATE:LOWDATE,... [--start] [--note "DATE=text"]
@@ -34,6 +43,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from niftyta.patterns import minervini as mv  # noqa: E402
 from niftyta.patterns.cup import load  # noqa: E402
+
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
 def scan(sym: str, d: pd.DataFrame, recent: int, max_to_pivot: float) -> dict | None:
@@ -62,13 +73,42 @@ def scan(sym: str, d: pd.DataFrame, recent: int, max_to_pivot: float) -> dict | 
             **row(x)}
 
 
+def examples(data: dict, per: int) -> None:
+    """Passing VCP breakouts and one-rule near misses (the next day's high went above the pivot) per rule."""
+    found = []
+    for sym, d in data.items():
+        if len(d) < 260:
+            continue
+        o, h, l, c, v = (d[k].to_numpy(float) for k in ("open", "high", "low", "close", "volume"))
+        tt = mv.trend_template(c, mv.rs_percentile(d["close"]))
+        vol50 = pd.Series(v).rolling(50).mean().to_numpy()
+        top4 = pd.Series(h).rolling(4).max().to_numpy()
+        for t in np.flatnonzero(h[1:] > top4[:-1]):
+            if t < 200:
+                continue
+            x = mv.vcp_checks(h, l, c, v, vol50, t, template=bool(tt[t]))
+            bad = [r for r, ok, _ in x["checks"] if not ok]
+            if len(bad) > 1 or len(x["legs"]) < 2 or not h[t + 1] > x["pivot"]:
+                continue
+            found.append({"rule": bad[0] if bad else "PASS", "symbol": sym, "setup_day": d.index[t].date(),
+                          "contractions": " > ".join(f"{dd:.1%}" for dd in x["depths"]),
+                          "risk_%": round(x["risk"] * 100, 1),
+                          "detail": next((det for r, ok, det in x["checks"] if not ok), ""),
+                          "gain_60d_%": round((c[min(len(c) - 1, t + 60)] / x["pivot"] - 1) * 100, 1)})
+    f = pd.DataFrame(found).sort_values("setup_day", ascending=False)
+    f = f.drop_duplicates(["rule", "symbol"])
+    for rule, g in f.groupby("rule", sort=False):
+        print(f"\n== {rule} ({len(g)} found)")
+        print(g.head(per).drop(columns="rule").to_string(index=False))
+
+
 def backtest(data: dict, label: str) -> None:
     """Every VCP trade per stock (one at a time), exits sma50_close and sma150_close; saves the run."""
     from niftyta.backtest.costs import buy_cost_rate, load_costs, sell_cost_rate
     from niftyta.reporting.run_record import save_run
     c_ = load_costs()
     buy_r, sell_r, slip = buy_cost_rate(c_), sell_cost_rate(c_), c_["slippage_per_side"]
-    rows = []
+    rows, occ = [], []
     for i, (sym, d) in enumerate(data.items()):
         if len(d) < 260:
             continue
@@ -77,6 +117,21 @@ def backtest(data: dict, label: str) -> None:
         setups = mv.vcp_setups(h, l, c, v, tt)
         rs126 = d["close"].pct_change(126).to_numpy()
         sma = {n_: pd.Series(c).rolling(n_).mean().to_numpy() for n_ in (50, 150)}
+        for t, x in setups.items():
+            k = t + 1
+            if k < len(c) and h[k] > x["pivot"]:
+                fill = max(o[k], x["pivot"])
+                after = l[k:].copy()
+                hit = np.flatnonzero(after <= x["stop"])
+                occ.append({"symbol": sym, "setup_day": d.index[t].date(), "breakout_day": d.index[k].date(),
+                            "pivot": round(x["pivot"], 2), "bought": round(fill, 2), "stop": round(x["stop"], 2),
+                            "risk_%": round((fill - x["stop"]) / fill * 100, 1),
+                            "skipped_gap_over_10%": (fill - x["stop"]) / fill > 0.10,
+                            "contractions": " > ".join(f"{dd:.1%}" for dd in x["depths"]),
+                            "n_contractions": len(x["depths"]), "last_vol_x": round(x["last_vol_x"], 2),
+                            "stopped_on": d.index[k + hit[0]].date() if len(hit) else None,
+                            "max_gain_before_stop_%": round((h[k:k + hit[0] + 1 if len(hit) else None].max()
+                                                             / fill - 1) * 100, 1)})
         for ex, n_ in (("sma50_close", 50), ("sma150_close", 150)):
             free = 0
             for t in sorted(setups):
@@ -110,7 +165,18 @@ def backtest(data: dict, label: str) -> None:
                 free = j + 1
         if i % 100 == 0:
             print(f"{i}/{len(data)} stocks", flush=True)
-    t = pd.DataFrame(rows)
+    oc = pd.DataFrame(occ).sort_values(["breakout_day", "symbol"])
+    trd = pd.DataFrame(rows)
+    for ex in ("sma150_close", "sma50_close"):
+        g = trd[trd.exit == ex][["symbol", "entry_date", "exit_date", "return", "R"]]
+        g = g.rename(columns={"entry_date": "breakout_day", "exit_date": f"{ex}_exit_day",
+                              "return": f"{ex}_return_%", "R": f"{ex}_R"})
+        g[f"{ex}_return_%"] = (g[f"{ex}_return_%"] * 100).round(1)
+        g[f"{ex}_R"] = g[f"{ex}_R"].round(2)
+        oc = oc.merge(g, on=["symbol", "breakout_day"], how="left")
+    oc.to_csv(ROOT / "docs" / "strategies" / "vcp_occurrences.csv", index=False)
+    print(f"{len(oc)} VCP breakouts -> docs/strategies/vcp_occurrences.csv")
+    t = trd
     out_dir = ROOT / "reports" / "vcp_backtest"
     out_dir.mkdir(parents=True, exist_ok=True)
     t.to_csv(out_dir / "trades.csv", index=False)
@@ -153,6 +219,10 @@ def main() -> None:
     ap.add_argument("--legs", default="", help="contractions as HIGHDATE:LOWDATE,HIGHDATE:LOWDATE,...")
     ap.add_argument("--start", default=None, help="weekly chart: first date shown")
     ap.add_argument("--note", action="append", help="weekly chart: DATE=text label on that day's high")
+    ap.add_argument("--explain", default=None, metavar="SYMBOL:YYYY-MM-DD", help="every rule pass/fail on a day")
+    ap.add_argument("--png", default=None, help="--explain: also save a picture here")
+    ap.add_argument("--examples", action="store_true", help="passing breakouts and one-rule near misses")
+    ap.add_argument("--per", type=int, default=3)
     ap.add_argument("--backtest", action="store_true", help="every VCP trade 2011-2026 (Minervini rules)")
     ap.add_argument("--label", default="Minervini VCP, his rules only")
     ap.add_argument("--show", default=None, metavar="SYMBOL[:YYYY-MM-DD]", help="chart a VCP breakout (interactive)")
@@ -165,6 +235,31 @@ def main() -> None:
         out = ROOT / "reports" / f"vcp_weekly_{sym}.html"
         fig.write_html(out, include_plotlyjs="cdn")
         print(out)
+        return
+    if a.explain:
+        sym, _, day = a.explain.partition(":")
+        fig, x = mv.explain_figure(sym, load([sym])[sym], day)
+        for r, ok, det in x["checks"]:
+            print(f"{'PASS' if ok else 'FAIL'}  {r}: {det}")
+        if "next_day" in x:
+            crossed = x["next_high"] > x["pivot"]
+            print(f"next day {x['next_day']}: high {x['next_high']:,.1f} "
+                  + ("crossed the pivot" if crossed else "stayed below the pivot"))
+        out = ROOT / "reports" / f"vcp_explain_{sym}_{x['date']:%Y%m%d}.html"
+        fig.write_html(out, include_plotlyjs="cdn")
+        print(out)
+        if a.png:
+            import subprocess
+            import tempfile
+            png = Path(a.png).resolve()
+            png.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory() as tmp:
+                page = Path(tmp) / "page.html"
+                fig.write_html(page, include_plotlyjs=True, config={"staticPlot": True})   # no network needed
+                subprocess.run([CHROME, "--headless=new", "--disable-gpu", f"--user-data-dir={tmp}/p",
+                                "--window-size=1270,790", "--virtual-time-budget=8000", f"--screenshot={png}",
+                                page.as_uri()], check=True, capture_output=True)
+            print(png)
         return
     if a.show:
         sym, _, day = a.show.partition(":")
@@ -180,6 +275,9 @@ def main() -> None:
         from niftyta.universe import bucket_symbols
         syms = bucket_symbols()
     data = load(syms)
+    if a.examples:
+        examples(data, a.per)
+        return
     if a.backtest:
         backtest(data, a.label)
         return

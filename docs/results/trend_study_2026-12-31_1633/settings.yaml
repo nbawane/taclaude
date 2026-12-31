@@ -1,0 +1,62 @@
+run: trend_study
+time: '2026-12-31T16:33:39'
+command: 'python scripts/trend_study.py --universe nse --top-n 1000 --entries darvas,turtle_s1,turtle_s2,weinstein
+  --exits darvas,turtle10,turtle20,w30 --label other authors, NSE top 1000: Darvas,
+  Turtle S1/S2, Weinstein --top 5'
+code:
+  commit: 115b302
+  uncommitted_changes:
+  - ocs/research/cup_variations.md
+  - docs/results/README.md
+  - docs/results/runs.csv
+  - docs/strategies/vcp.md
+  - scripts/trend_study.py
+  - scripts/vcp_scan.py
+  - src/niftyta/patterns/minervini.py
+  - src/niftyta/strategies/vcp.py
+  - '"Cup with Handle.html"'
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/research/author_strategies.md
+  - docs/results/chartink/advanced_buy_2026-12-31.csv
+  - docs/results/chartink/gfs40_signal_2026-12-31.csv
+  - docs/results/chartink/gfs50_signal_2026-12-31.csv
+  - docs/results/chartink/gfs60_signal_2026-12-31.csv
+  - docs/results/chartink/value_buy_2026-12-31.csv
+  - docs/results/market_regime_2026-12-31_1620/
+  - docs/results/market_regime_2026-12-31_1631/
+  - docs/results/trend_study_2026-12-31_1546/
+  - docs/results/trend_study_2026-12-31_1621/
+  - docs/results/trend_study_2026-12-31_1633/
+  - docs/results/vcp_minervini_2026-12-31_0109/
+  - docs/strategies/images/
+  - docs/strategies/vcp_occurrences.csv
+  - scripts/market_regime_study.py
+  - src/niftyta/patterns/authors.py
+parameters:
+  rsi_period: 14
+  htf_rsi_min: 60
+  htf_reading: live
+  support: 38
+  near_support: 43
+  realert: true
+  reset_rsi: 60
+  lookback: 60
+  alert_valid_bars: 2
+  min_rr: 2.5
+  video_target: trail_1r
+  trail_bars: 3
+  entries:
+  - darvas
+  - turtle_s1
+  - turtle_s2
+  - weinstein
+  exits:
+  - darvas
+  - turtle10
+  - turtle20
+  - w30
+  stops:
+  - candle
+  valid_days: 2
+  split: '2022-01-01'

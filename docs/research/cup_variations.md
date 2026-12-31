@@ -154,3 +154,91 @@ Runner-up if a smoother ride matters more than money: add the Minervini trend te
 Caveats:
 - Today's stock list (survivorship bias).
 - Sums in R are inflated by tight stops on a few 2023 winners (TRENT, BEL), so judge by % per trade and money.
+
+## Bulkowski's own page (read 2026-12-31 from a copy the user saved; thepatternsite.com/cup.html)
+Summary in our words (his page and book: *Encyclopedia of Chart Patterns*, 3rd ed.). Bull market, 913 trades.
+
+| Item | Bulkowski | Ours |
+|---|---|---|
+| Rank / results | 3rd of 39 patterns; break-even failure 5%; average rise 54%; throwback 62%; 61% meet the target | - |
+| Prior trend | price rises into the cup, but he gives it little weight | prior rise >= 30% required |
+| Shape | U-shaped, not V (variations allowed) | low in the middle half, >= 15% of days in the bottom third |
+| Cup length | 7 to 65 weeks (variations allowed) | 7-65 weeks |
+| Handle | required; at least 1 week, **no maximum**, in the upper half of the cup | 5-30 days, upper half, dip <= 15% and <= half the cup |
+| Rims | near the same price, flexible | right lip within 10% below / 5% above the left |
+| Buy | close above the **right cup rim**; early buy: close above a down-sloping trendline along the handle peaks | first close above the right lip high |
+| Stop | the **handle low**, raised as price rises | breakout candle low (user's rule); handle low tested: +12.9% a trade |
+| Target | (right rim - cup low) x 61%, added to the breakout price | none (150-day SMA exit) |
+| Handle length | handles **shorter than the median 22 days** did better after the breakout | tested in "Rule tests": not a clear gain on our data |
+| After the breakout | 47% of 300 cups (1990-2024) dropped substantially within two months; 23% rose no more than 15% before dropping | 61% stopped within 120 days |
+| Depth, volume | not given on the page (may be in the book) | depth 12-35%; volume reported only |
+
+## Test (2026-12-31): Bulkowski's cup with handle, all 499 stocks, 2011-2026
+Run `docs/results/trend_study_2026-12-31_1546`; entries `cup_bk*` in `scripts/trend_study.py` (BULKOWSKI). His rules
+from the page above: no prior-rise rule, cup 7-65 weeks, U-shape and rims as ours, handle at least 1 week with **no
+maximum**, in the upper half of the cup (no other depth limit), signal = first close above the right rim, **buy at
+that close** (buy-stop at the breakout close), **stop at the handle low**, target = rim + 61% of the cup height (exit
+`target`). Not on his page, kept from ours: cup depth 12-35% (`cup_bk_deep`: up to 50%). `_h22` = handle <= 22 days
+(his short-handle finding). `_cl` = stop at the breakout candle low instead (the user's rule). Money: ₹10 L, 0.5%
+risk a trade, max 8% of the account per stock.
+
+| Entry | Exit | Trades | Win | Avg / trade | Typical risk | PF | Stocks + | 2017-21 / 2022-26 | Money |
+|---|---|---|---|---|---|---|---|---|---|
+| Our cup | 150-day SMA | 730 | 24% | +8.4% | 5.2% | 3.01 | 37% | 3.2 / 13.7 | ₹34 L, 8.2%/yr, DD -28% |
+| **Bulkowski, as written** | **his target** | 1,565 | 49% | **+0.8%** | 8.8% | 1.17 | 54% | 0.5 / 1.0 | ₹13 L, 1.7%/yr, DD -25% |
+| Bulkowski | 150-day SMA | 1,523 | 32% | +10.0% | 8.8% | 2.88 | 56% | 4.1 / 12.4 | ₹54 L, 10.9%/yr, DD -34% |
+| Bulkowski, cup to 50% | his target | 1,937 | 49% | +1.4% | 9.4% | 1.29 | 60% | 1.7 / 0.9 | ₹19 L, 4.1%/yr, DD -22% |
+| **Bulkowski, cup to 50%** | **150-day SMA** | 1,855 | 33% | **+13.7%** | 9.3% | 3.47 | 60% | 8.3 / 12.5 | **₹1.23 Cr, 16.7%/yr, DD -33%** |
+| Bulkowski, handle <= 22 days | 150-day SMA | 1,384 | 31% | +9.8% | 8.5% | 2.83 | 53% | 4.4 / 11.5 | ₹51 L, 10.6%/yr, DD -34% |
+| Bulkowski, candle-low stop | 150-day SMA | 1,597 | 20% | +6.0% | 4.3% | 2.59 | 44% | 1.8 / 9.2 | ₹29 L, 6.7%/yr, DD -38% |
+| Bulkowski to 50%, candle-low stop | 150-day SMA | 1,984 | 21% | +8.4% | 4.5% | 3.12 | 49% | 3.4 / 8.9 | ₹80 L, 13.6%/yr, DD -38% |
+
+**Conclusion:** Bulkowski's rules **as written** (exit at his measure-rule target) barely make money: about half the
+trades reach the target, but the winners are capped at ~+20-30% while losers lose the ~9% to the handle low, and
+costs eat the rest (+0.8% a trade). His **pattern** with his handle-low stop is good when winners are let run (150-day
+SMA exit): +10.0% a trade, and +13.7% with cups up to 50% deep. The short-handle rule (<= 22 days) did not help here.
+His handle-low stop beats the breakout candle low on every line (wider stop, but far fewer stop-outs). Compare: the
+background research's best, `cup_hilip` (no handle needed, higher lip, candle-low stop): +11.7% a trade, 19.9%/yr,
+DD -31%. Caveat: today's 499 stocks (survivorship).
+
+## Test (2026-12-31): one author at a time, NSE top 1000 (point in time), 2011-2026
+Run `docs/results/trend_study_2026-12-31_1621`: `scripts/trend_study.py --universe nse --top-n 1000`. Every NSE
+stock in `prices_daily` (incl. delisted, so far less survivorship), adjusted for known corporate actions, history cut
+at unexplained >40% one-day jumps; a signal counts only if the stock was in that year's top 1000 by average daily
+value traded in the year before (stand-in for market cap: no share data stored) and trades >= ₹1 Cr a day (50-day
+average). O'Neil numbers from secondary sources (not checked against his book). Money: ₹10 L, 0.5% risk, max 8%.
+
+| Author, rules as published | Exit | Trades | Win | Avg / trade | Typical risk | PF | 2017-21 / 2022-26 | Money |
+|---|---|---|---|---|---|---|---|---|
+| **O'Neil** (handle drifting down, volume >= 1.4x, within 5%, 8% stop) | **+20%, 8-week rule** | 949 | 34% | +1.4% | 8.6% | 1.23 | 0.4 / 1.8 | ₹14 L, 2.3%/yr, DD -29% |
+| O'Neil | +25%, 8-week rule | 949 | 32% | +1.9% | 8.6% | 1.31 | 1.0 / 2.5 | ₹16 L, 2.9%/yr, DD -30% |
+| O'Neil, handle drift not required | +20%, 8-week rule | 968 | 34% | +1.3% | 8.6% | 1.22 | 0.3 / 1.8 | ₹14 L, 2.2%/yr, DD -29% |
+| **Bulkowski** (handle low stop) | **his target** | 2,286 | 48% | +0.2% | 9.4% | 1.04 | -0.4 / 0.7 | ₹10 L, -0.2%/yr, DD -33% |
+| Bulkowski, cup to 50% | his target | 2,982 | 48% | +0.7% | 10.2% | 1.13 | 0.8 / 1.0 | ₹15 L, 2.5%/yr, DD -30% |
+| *Reference, not an author's exit:* O'Neil entry + stop | 150-day SMA | 946 | 28% | +7.6% | 8.6% | 2.32 | 2.6 / 11.3 | ₹36 L, 8.4%/yr, DD -29% |
+| *Reference:* Bulkowski, cup to 50% | 150-day SMA | 2,893 | 30% | +8.4% | 10.1% | 2.34 | 7.4 / 9.7 | ₹52 L, 10.7%/yr, DD -34% |
+| *Reference:* our cup (candle stop) | 150-day SMA | 1,051 | 23% | +6.9% | 5.8% | 2.44 | 2.6 / 11.0 | ₹28 L, 6.6%/yr, DD -33% |
+
+**Conclusion:** followed exactly as published, **neither O'Neil nor Bulkowski's cup with handle made useful money on
+Indian stocks 2011-2026** (about 2-3% a year at best, below a fixed deposit). Their patterns do find stocks that
+then trend: with a 150-day SMA exit (not their rule) they make 8-11% a year. The published profit-taking rules
+(+20-25%, 61% target) cut the few big winners that pay for the many small losses. On the wider, less survivorship-
+biased universe every cup result is lower than on today's 499 stocks (Bulkowski 50% + 150-day: +8.4% vs +13.7% a
+trade).
+
+### Same run, last 5 years only (trades entered 2022-01-01 to 2026-12-30)
+Trades of `trend_study_2026-12-31_1621` filtered to entry >= 2022 (no rerun). ₹10 L, 0.5% risk, max 8%.
+
+| Author, as published | Exit | Trades | Win | Avg / trade | PF | Money | Worst fall |
+|---|---|---|---|---|---|---|---|
+| O'Neil | +20%, 8-week rule | 471 | 36% | +1.8% | 1.32 | 4.7%/yr | -21% |
+| O'Neil | +25%, 8-week rule | 471 | 34% | +2.5% | 1.43 | 5.8%/yr | -20% |
+| Bulkowski | his target | 1,168 | 50% | +0.7% | 1.15 | 1.6%/yr | -17% |
+| Bulkowski, cup to 50% | his target | 1,497 | 49% | +1.0% | 1.21 | 5.8%/yr | -17% |
+| *Ref:* O'Neil entry + stop | 150-day SMA | 470 | 31% | +11.3% | 3.04 | 12.4%/yr | -11% |
+| *Ref:* Bulkowski, cup to 50% | 150-day SMA | 1,439 | 32% | +9.7% | 2.65 | 14.4%/yr | -20% |
+| *Ref:* our cup | 150-day SMA | 507 | 26% | +11.0% | 3.48 | 13.8%/yr | -16% |
+
+Average trade by entry year: O'Neil +25%: 2022 +1.4, 2023 +8.5, 2024 -1.3, 2025 -2.3, 2026 -0.9; Bulkowski target:
+0.0, +3.8, -1.7, -1.6, -0.3; Bulkowski 50% + 150-day: +4.0, +32.2, -1.5, -1.1, -0.6. Nearly all the gain is 2023 (a
+strong bull year); 2024-26 lost a little in every version: cups need a bull market (market filter still to test).

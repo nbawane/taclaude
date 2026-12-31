@@ -40,9 +40,9 @@ STRATEGY = Strategy(
     rules="Minervini's rules only. Trend template: close above the 150- and 200-day SMA, 150 above 200, 200 rising for "
           "a month, 50 above 150 and 200, close above the 50, at least 30% above the 52-week low, within 25% of the "
           "52-week high, relative strength rank >= 70. VCP: at least 2 contractions, each smaller than the one before, "
-          "highs flat or lower (none above the base top), first at most 35%, last at most 10%, volume of the last "
+          "highs flat or lower (none more than 2% above the previous), first at most 35%, last at most 10%, volume of the last "
           "contraction below the 50-day average. Buy-stop at the pivot (the last contraction's high) the next day; "
-          "stop at the last contraction's low, at most 10% risk. Exit: a choice (Minervini gives no fixed rule). Backtest (499 stocks, 2011-2026, 150-day SMA exit): +15.9% a trade, 31% winners, ₹10 L at 0.5% risk -> ₹2.96 Cr (23.6% a year, drawdown -14.7%).",
+          "stop at the last contraction's low, at most 10% risk. Exit: a choice (Minervini gives no fixed rule). Backtest (499 stocks, 2011-2026, 150-day SMA exit): +15.4% a trade, 29% winners, ₹10 L at 0.5% risk -> ₹2.35 Cr (21.8% a year, drawdown -18.3%).",
     params=(Param("exit_kind", "Exit", "sma150_close", 0, 0, _EXITS),),
     compute=compute, execute=execute,
     overlays=(Line("sma50", "50-day SMA", BLUE), Line("sma150", "150-day SMA", ORANGE),

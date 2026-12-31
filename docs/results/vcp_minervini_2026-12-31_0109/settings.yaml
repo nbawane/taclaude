@@ -1,0 +1,21 @@
+run: vcp_minervini
+time: '2026-12-31T01:09:15'
+command: 'python scripts/vcp_scan.py --backtest --label Minervini VCP, strict: rising
+  highs fail'
+code:
+  commit: 115b302
+  uncommitted_changes:
+  - cripts/vcp_scan.py
+  - src/niftyta/patterns/minervini.py
+  - '"Cup with Handle.html"'
+  - data/reference/corporate_actions.csv.bak
+  - data/reference/corporate_actions.csv.bak2
+  - docs/results/vcp_minervini_2026-12-31_0109/
+  - docs/strategies/vcp_occurrences.csv
+parameters:
+  rules: Minervini only (vcp_setup)
+  stocks: 499
+  exits:
+  - sma50_close
+  - sma150_close
+  max_risk: 0.1

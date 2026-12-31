@@ -8,6 +8,18 @@ Entries: every GFS variant in niftyta.backtest.gfs_video.VARIANTS (gfs40, gfs40_
   (cup) or at the handle low (cup_hl; pass --stops candle);
   cup rule variants (stop at the breakout candle's low): cup_h22, cup_d3, cup_drift, cup_loose (CUP_RULES), cup_vol,
   cup_hilip, cup_nohandle, cup_m200 (see cup_signals);
+  cup_bk, cup_bk_deep (cup up to 50% deep), cup_bk_h22 (handle <= 22 days) = Bulkowski: buy at the close above the right
+  rim, stop at the handle low; _cl versions stop at the breakout candle low; exit "target" = his measure rule;
+  cup_on (handle drifting down) / cup_on_nodrift = O'Neil: prior rise >= 30%, cup 12-33% deep, handle >= 5 days, dip
+  <= 15%, upper half; breakout close above the handle high on volume >= 1.4x the 50-day average and within 5% of
+  it; buy next day at the breakout close, stop 8% below; exits oneil20 / oneil25 = take profit at +20% / +25%, but
+  if +20% comes within 3 weeks hold 8 weeks then sell;
+  darvas / turtle_s1 / turtle_s2 / weinstein = other authors (niftyta.patterns.authors; their first stop is in the
+  signal, pass --stops candle); exits darvas (box trail), turtle10 / turtle20 (10/20-day low), w30 (weekly close
+  below the 30-week SMA);
+  --universe nse = every NSE stock (prices_daily, incl. delisted), adjusted, cut at unexplained >40% jumps;
+  --top-n 1000 = with nse: only signals in the top 1000 stocks by average daily value traded in the year before;
+  --min-value = skip signals below this 50-day average value traded (nse default ₹1 crore);
   vcp / vcp_cl = Minervini VCP breakout with his trend template (niftyta.patterns.minervini), stop at the breakout
   candle's low (vcp) or the last contraction's low (vcp_cl); cup_tt = cup breakout only when the trend template holds;
   each also with "_mkt" = only when Nifty 500 weekly RSI (live) is above 60 on the signal day.
@@ -71,24 +83,32 @@ OUT = ROOT / "reports" / "trend_study"
 ENTRIES = tuple(VARIANTS)
 EXITS = ("malkan", "trail3_1R", "low20", "rsi_55", "rsi_40", "weekly_60", "ema50", "sma20_close", "sma20_trail",
          "rsi_after70", "be2R_rsi40", "chandelier3", "low10", "sma150_close", "rsi40_or_chand", "rsi40_or_sma150",
-         "sma50_close", "weekly_50")
+         "sma50_close", "weekly_50", "target", "oneil20", "oneil25", "darvas", "turtle10", "turtle20", "w30")
 STOPS = ("candle", "swing5", "atr2", "pct5", "pct8", "atr3", "swing10")
 SPLIT = pd.Timestamp("2022-01-01")
 VALID = 2
 
 
 def signals(d: pd.DataFrame, cfg: dict, mkt: np.ndarray | None = None, rs: np.ndarray | None = None,
-            m200: np.ndarray | None = None) -> dict:
+            m200: np.ndarray | None = None, want: set | None = None) -> dict:
     """GFS signals only (rules in niftyta.backtest.gfs_video.VARIANTS). Each signal = (candle index, buy-stop price,
     candle low, swing-high target or NaN)."""
     h, l = d["high"].to_numpy(float), d["low"].to_numpy(float)
     var, s = variant_signals(d, cfg)
     out = {name: [(t, h[t], l[t], tgt[t]) for t in np.flatnonzero(sig)] for name, (sig, tgt) in var.items()}
     if "volume" in d:                          # cup-with-handle breakouts (scripts/cup_scan.py rules)
-        out.update(cup_signals(d, m200))
-        out.update(minervini_signals(d, out["cup"], rs, {k: out[k] for k in out if k.endswith(("_hi", "_hilip", "_hi_vol", "_hilip_vol"))}))
+        out.update(cup_signals(d, m200, want))
+        if want is None or want & {"darvas", "turtle_s1", "turtle_s2", "weinstein"}:
+            from niftyta.patterns import authors as au
+            o_, c_ = d["open"].to_numpy(float), d["close"].to_numpy(float)
+            out["darvas"], s_box = au.darvas(h, l)
+            out["turtle_s1"], out["turtle_s2"] = au.turtle(h, l, c_, 20), au.turtle(h, l, c_, 55)
+            out["weinstein"], s_w30 = au.weinstein(d)
+            out["_extra"] = {"box_bottoms": s_box, "w30_below": s_w30}
+        if want is None or any(e.startswith(("vcp", "cup_tt")) or e.endswith("_tt") for e in want):
+            out.update(minervini_signals(d, out["cup"], rs, {k: out[k] for k in out if k.endswith(("_hi", "_hilip", "_hi_vol", "_hilip_vol"))}))
     if mkt is not None:                       # market filter: Nifty 500 weekly RSI (live) above 60 on the signal day
-        for name in list(out):
+        for name in [k for k in out if k != "_extra"]:
             out[name + "_mkt"] = [x for x in out[name] if mkt[x[0]] > 60]
     return out, s
 
@@ -99,7 +119,17 @@ CUP_RULES = {    # research variants of the cup rules (docs/research/cup_variati
 }
 
 
-def cup_signals(d: pd.DataFrame, m200: np.ndarray | None = None) -> dict:
+BULKOWSKI = {    # name: (max cup depth, max handle days). Bulkowski: no prior-rise rule, cup 7-65 weeks, handle >= 1 week with
+    # no maximum in the upper half of the cup, rims near the same price, buy on a close above the right rim, stop at
+    # the handle low, target = rim + 61% of the cup height. Depth is not given on his page: 35% as ours, or 50%.
+    "cup_bk": (0.35, 10 ** 6), "cup_bk_deep": (0.50, 10 ** 6), "cup_bk_h22": (0.35, 22),
+}
+
+
+ONEIL = {"cup_on": True, "cup_on_nodrift": False}   # name: handle must drift down
+
+
+def cup_signals(d: pd.DataFrame, m200: np.ndarray | None = None, want: set | None = None) -> dict:
     """O'Neil cup-with-handle breakouts: the first close above the pivot the day after a valid handle.
     cup = buy above the breakout candle, stop at its low; cup_hl = the same buy, stop at the handle low.
     Variants (all stop at the breakout candle's low): CUP_RULES (handle rules), cup_vol (breakout volume >= 1.5x the
@@ -112,13 +142,34 @@ def cup_signals(d: pd.DataFrame, m200: np.ndarray | None = None) -> dict:
     o, h, l, c, v = (d[k].to_numpy(float) for k in ("open", "high", "low", "close", "volume"))
     piv, top20 = cs.pivot_highs(h), pd.Series(h).shift(1).rolling(20).max().to_numpy()
     vol50 = pd.Series(v).rolling(50).mean().shift(1).to_numpy()
-    out = {k: [] for k in ["cup_hl", "cup_nohandle"]}
+    out = {k: [] for k in ["cup_hl", "cup_nohandle", *BULKOWSKI, *(k + "_cl" for k in BULKOWSKI), *ONEIL]}
+    rules = {k: kw for k, kw in CUP_RULES.items()
+             if want is None or any(e == k or e.startswith(k + "_") for e in want) or (k == "cup" and want & {
+                 "cup_hl", "cup_nohandle", "cup_hilip", "cup_tt", "vcp", "vcp_cl"})}
     for name in CUP_RULES:
         hi = "cup_hilip" if name == "cup" else name + "_hi"
         for k in (name, name + "_vol", name + "_m200", hi, hi + "_vol", hi + "_m200"):
             out[k] = []
     for t in np.flatnonzero(c > top20):
-        for name, kw in CUP_RULES.items():
+        for name, drift in ONEIL.items():                  # O'Neil (How to Make Money in Stocks, secondary sources)
+            if want is not None and name not in want:
+                continue
+            po = cs.stage(h, l, c, v, piv, t - 1, 0.33, 0.30, handle_max=10 ** 6, handle_frac=1.0, pull_max=0.15,
+                          floor_frac=0.5, drift=drift)
+            if (po and po["stage"] == "handle" and c[t] > po["pivot"] >= c[t - 1] and v[t] >= 1.4 * vol50[t]
+                    and c[t] <= po["pivot"] * 1.05):       # volume >= 40% above average; within 5% of the buy point
+                out[name].append((t, c[t], c[t] * 0.92, np.nan))     # buy next day at the breakout close, 8% stop
+        for name, (md, hmax) in BULKOWSKI.items():
+            if want is not None and not any(e.startswith(name) for e in want):
+                continue          # Bulkowski's own guidelines (cup_variations.md)
+            pb = cs.stage(h, l, c, v, piv, t - 1, md, 0.0, handle_max=hmax, handle_frac=1.0, pull_max=1.0,
+                          floor_frac=0.5)
+            if pb and pb["stage"] == "handle" and c[t] > pb["pivot"] >= c[t - 1]:
+                rim = pb["pivot"]
+                tgt = rim + (rim - l[pb["cup_low"]]) * 0.61          # his measure rule
+                out[name].append((t, c[t], pb["handle_low"], tgt))   # buy at the breakout close, stop handle low
+                out[name + "_cl"].append((t, c[t], l[t], tgt))      # same, stop at the breakout candle's low
+        for name, kw in rules.items():
             prev = cs.stage(h, l, c, v, piv, t - 1, 0.35, 0.30, **kw)
             if not prev:
                 continue
@@ -156,7 +207,7 @@ def minervini_signals(d: pd.DataFrame, cups: list, rs: np.ndarray | None, more: 
 
 def run(d: pd.DataFrame, sigs: list, exit_kind: str, rsi: np.ndarray, week: np.ndarray, ema: np.ndarray,
         cost: tuple, stop: str = "candle", sma: np.ndarray | None = None, atr: np.ndarray | None = None,
-        sma150: np.ndarray | None = None, sma50: np.ndarray | None = None) -> list:
+        sma150: np.ndarray | None = None, sma50: np.ndarray | None = None, extra: dict | None = None) -> list:
     buy_r, sell_r, slip = cost
     o, h, l, c = (d[k].to_numpy(float) for k in ("open", "high", "low", "close"))
     n, trades, free_from = len(o), [], 0
@@ -188,7 +239,7 @@ def run(d: pd.DataFrame, sigs: list, exit_kind: str, rsi: np.ndarray, week: np.n
             continue
         px = fill * (1 + slip)
         risk = px - sl0
-        sl, on, out_px, j, hot, top = sl0, False, None, k, False, px
+        sl, on, out_px, j, hot, top, hold8 = sl0, False, None, k, False, px, None
         while j < n:
             if j > k and o[j] <= sl:
                 out_px = o[j]; break
@@ -200,6 +251,32 @@ def run(d: pd.DataFrame, sigs: list, exit_kind: str, rsi: np.ndarray, week: np.n
                 on = on or rsi[j] >= 60
                 if on and j >= 2:
                     sl = max(sl, l[j - 2:j + 1].min())
+            elif exit_kind == "darvas":         # Darvas: stop raised to each newer box's bottom (after today)
+                bb = extra["box_bottoms"][j]
+                if bb == bb and bb > sl and j > k:
+                    sl = bb
+            elif exit_kind in ("turtle10", "turtle20"):     # Turtle: out when the price breaks the 10/20-day low
+                nb = 10 if exit_kind == "turtle10" else 20
+                if j >= nb:
+                    lvl = l[j - nb:j].min()
+                    if l[j] <= lvl:
+                        out_px = min(o[j], lvl) if j > k else lvl; break
+            elif exit_kind == "w30":            # Weinstein: weekly close below the 30-week SMA, sell next open
+                if extra["w30_below"][j] and j + 1 < n:
+                    j += 1
+                    out_px = o[j]; break
+            elif exit_kind in ("oneil20", "oneil25"):   # O'Neil: take profit at +20/25%; if +20% within 3 weeks,
+                tp = px * (1.20 if exit_kind == "oneil20" else 1.25)   # hold at least 8 weeks, then sell
+                if hold8 is None and h[j] >= px * 1.20 and j - k < 15:
+                    hold8 = k + 40
+                elif hold8 is None and h[j] >= tp:
+                    out_px = o[j] if j > k and o[j] >= tp else tp; break
+                if hold8 is not None and j >= hold8 and j + 1 < n:
+                    j += 1
+                    out_px = o[j]; break
+            elif exit_kind == "target":       # book at the signal's target (Bulkowski's measure rule), else the stop
+                if not np.isnan(tgt) and h[j] >= tgt:
+                    out_px = o[j] if j > k and o[j] >= tgt else tgt; break
             elif exit_kind.startswith("trail") and exit_kind.endswith("_1R"):   # trail3_1R, trail5_1R, ...
                 nb = int(exit_kind[5:-3])
                 on = on or h[j] >= px + risk
@@ -250,6 +327,28 @@ def run(d: pd.DataFrame, sigs: list, exit_kind: str, rsi: np.ndarray, week: np.n
     return trades
 
 
+def nse_segments(px: pd.DataFrame, jump: float = 0.40, min_bars: int = 400) -> pd.DataFrame:
+    """Every NSE stock adjusted for the known corporate actions (data/reference/corporate_actions.csv); a stock's
+    history is then cut at every remaining one-day close move above `jump` (likely an unadjusted split or bonus), and
+    each piece of >= min_bars days is a separate series named SYMBOL, SYMBOL~2, ..."""
+    from niftyta.data.corporate_actions import adjust_bars, load_actions
+    acts = load_actions()
+    out = []
+    for sym, d in px.groupby("symbol"):
+        d = d.set_index("date").dropna(subset=["open", "high", "low", "close"])
+        d = d[(d[["open", "high", "low", "close"]] > 0).all(axis=1)]
+        if len(d) < min_bars:
+            continue
+        d, _ = adjust_bars(d, acts, sym)
+        r = d["close"].pct_change().abs()
+        cut = np.r_[0, np.flatnonzero(r.to_numpy() > jump), len(d)]
+        for i, (a, b) in enumerate(zip(cut, cut[1:])):
+            if b - a >= min_bars:
+                out.append(d.iloc[a:b].assign(symbol=sym if i == 0 else f"{sym}~{i + 1}").reset_index())
+    print(f"nse universe: {px.symbol.nunique()} symbols -> {len(out)} series", flush=True)
+    return pd.concat(out, ignore_index=True)
+
+
 def stats(x: pd.DataFrame) -> dict:
     if x.empty:
         return {"trades": 0}
@@ -274,7 +373,14 @@ def main() -> None:
     ap.add_argument("--symbols", default="")
     ap.add_argument("--label", default="")
     ap.add_argument("--no-save", action="store_true")
-    ap.add_argument("--universe", default="bucket", choices=["all", "liquid2017", "bucket"])
+    ap.add_argument("--universe", default="bucket", choices=["all", "liquid2017", "bucket", "nse"],
+                    help="nse = every stock in the NSE bhavcopy table (prices_daily, ~4,500 incl. delisted), "
+                         "adjusted for known splits/bonuses, history cut at unexplained >40%% one-day jumps")
+    ap.add_argument("--top-n", type=int, default=0,
+                    help="nse: each year keep only the N stocks with the highest average daily value traded in the "
+                         "previous year (a point-in-time stand-in for the top N by market cap; no share data stored)")
+    ap.add_argument("--min-value", type=float, default=None,
+                    help="skip signals whose 50-day average value traded is below this (rupees; nse default 1e7)")
     ap.add_argument("--min-trades", type=int, default=50, help="fewer trades than this rank last")
     ap.add_argument("--top", type=int, default=0, help="print only the N most consistent rows")
     opt = ap.parse_args()
@@ -283,10 +389,19 @@ def main() -> None:
     cfg = dict(config()["gfs_video"])
     c_ = load_costs()
     cost = (buy_cost_rate(c_), sell_cost_rate(c_), c_["slippage_per_side"])
+    table_name = "prices_daily" if opt.universe == "nse" else "yfinance_prices_daily"
     with duckdb.connect(str(DEFAULT_DB), read_only=True) as con:
         px = con.execute("SELECT symbol, date, open, high, low, close, adj_close, volume "
-                         "FROM yfinance_prices_daily ORDER BY symbol, date").df()
+                         f"FROM {table_name} ORDER BY symbol, date").df()
     px["date"] = pd.to_datetime(px["date"])
+    members = None
+    if opt.universe == "nse" and opt.top_n:
+        val = px.assign(year=px.date.dt.year + 1, value=px.close * px.volume).groupby(["year", "symbol"]).value.mean()
+        members = {y: set(g.nlargest(opt.top_n).index.get_level_values("symbol")) for y, g in val.groupby(level=0)}
+    if opt.universe == "nse":
+        px = nse_segments(px)
+    min_value = opt.min_value if opt.min_value is not None else (1e7 if opt.universe == "nse" else 0.0)
+    want = set(entries)
     if opt.universe == "liquid2017":
         y17 = px[px.date.dt.year == 2017]
         keep = (y17.close * y17.volume).groupby(y17.symbol).sum().nlargest(250).index
@@ -311,7 +426,14 @@ def main() -> None:
             continue
         sig, s = signals(d, cfg, n5_week.reindex(d.index).ffill().to_numpy(),
                          rs_rank[sym].reindex(d.index).to_numpy() if sym in rs_rank else None,
-                         n5_200.reindex(d.index).ffill().fillna(0).astype(bool).to_numpy())
+                         n5_200.reindex(d.index).ffill().fillna(0).astype(bool).to_numpy(), want)
+        if members is not None:               # top N by value traded in the previous year
+            yrs, base = d.index.year, sym.split("~")[0]
+            sig = {k: (v_ if k == "_extra" else [x for x in v_ if base in members.get(yrs[x[0]], ())])
+                   for k, v_ in sig.items()}
+        if min_value > 0:                     # liquidity: 50-day average value traded at the signal
+            val50 = (d["close"] * d["volume"]).rolling(50).mean().to_numpy()
+            sig = {k: (v_ if k == "_extra" else [x for x in v_ if val50[x[0]] >= min_value]) for k, v_ in sig.items()}
         if len(s.rsi_day) != len(d):
             continue
         ema = d["close"].ewm(span=50, adjust=False).mean().to_numpy()
@@ -324,7 +446,8 @@ def main() -> None:
         for e in entries:
             for x in exits:
                 for st in stops:
-                    for trd in run(d, sig[e], x, s.rsi_day, s.rsi_week, ema, cost, st, sma, atr, sma150, sma50):
+                    for trd in run(d, sig[e], x, s.rsi_day, s.rsi_week, ema, cost, st, sma, atr, sma150, sma50,
+                                   sig.get("_extra")):
                         rows.append({"symbol": sym, "entry": e, "exit": x, "stop": st, **trd})
     t = pd.DataFrame(rows)
     OUT.mkdir(parents=True, exist_ok=True)
