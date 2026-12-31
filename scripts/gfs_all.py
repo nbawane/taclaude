@@ -34,7 +34,7 @@ OUT = ROOT / "reports" / "gfs_video"
 MIN_BARS = 250
 CASH = 100_000.0
 SPEC = ROOT / "docs" / "strategies" / "gfs_spec.md"
-PERIODS = (("build", None, "2022-12-31"), ("confirm", "2023-01-01", "2024-12-31"), ("final", "2025-01-01", None))
+PERIODS = (("build", None, "2020-12-31"), ("test", "2021-01-01", None))   # niftyta.backtest.periods
 SENSITIVITY = [{"min_rr": rr, "trail_bars": tb} for rr in (2.0, 2.5, 3.0, 4.0) for tb in (3, 5)]
 
 
@@ -154,7 +154,7 @@ docs/strategies/gfs_spec.md. Today's Nifty 500 list (survivorship bias); Yahoo p
 <h2>Overall</h2>{table(overall)}
 {curve.to_html(full_html=False, include_plotlyjs="cdn")}
 {hist.to_html(full_html=False, include_plotlyjs=False)}
-<h2>By period (choose on build and confirm; final only checks)</h2>{table(periods)}
+<h2>By period (build 2011-20: tune here; test 2021-26: run once, rules frozen)</h2>{table(periods)}
 <h2>By exit type</h2>{table(by_exit)}
 <h2>By entry year</h2>{years.to_html(full_html=False, include_plotlyjs=False)}{table(by_year)}
 <h2>By sector</h2>{table(by_sector)}
@@ -199,7 +199,7 @@ Settings: {", ".join(f"`{k}={v}`" for k, v in defaults.items())}
 | Stocks with a profit | {(ok.total_return > 0).mean():.0%} of those that traded; median stock {ok.total_return.median():+.1%} |
 | Without the best 5 trades | {trades.R.sort_values().iloc[:-5].sum():+.1f}R in total |
 
-### By period (choose on build and confirm; final only checks)
+### By period (build 2011-20: tune here; test 2021-26: run once, rules frozen)
 
 {md_table(periods[["trades", "win_rate", "avg_R", "profit_factor"]].round(2))}
 

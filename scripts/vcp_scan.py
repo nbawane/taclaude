@@ -184,13 +184,13 @@ def backtest(data: dict, label: str) -> None:
     summ = []
     for ex, g in t.groupby("exit"):
         win, loss = g["return"][g["return"] > 0].sum(), -g["return"][g["return"] <= 0].sum()
-        early, late = g[g.year <= 2021], g[g.year >= 2022]
+        early, late = g[g.year <= 2020], g[g.year >= 2021]   # build / test (niftyta.backtest.periods)
         summ.append({"exit": ex, "trades": len(g), "win_rate": round((g["return"] > 0).mean(), 3),
                      "avg_return_%": round(g["return"].mean() * 100, 2), "avg_R": round(g.R.mean(), 2),
                      "median_risk_%": round(g.risk_pct.median() * 100, 1),
                      "profit_factor": round(win / loss, 2) if loss else np.nan,
-                     "avg_%_2011_21": round(early["return"].mean() * 100, 2),
-                     "avg_%_2022_26": round(late["return"].mean() * 100, 2),
+                     "avg_%_build_2011_20": round(early["return"].mean() * 100, 2),
+                     "avg_%_test_2021_26": round(late["return"].mean() * 100, 2),
                      "stocks_positive_%": round((g.groupby("symbol")["return"].sum() > 0).mean() * 100),
                      "avg_days": round(g.days.mean())})
     s = pd.DataFrame(summ)

@@ -7,7 +7,7 @@ buy-stop above the turn candle, stop at its low, 2 days, cancelled if its low br
   any     any candle, daily RSI up is enough
 Each is tested with no reward check (GFS 60's own rules) and with the 1:3 reward check (Malkan's number).
 Exits: daily RSI < 40 (the current GFS 60 exit) and 3-candle trail from +1R. Every stored stock, one position per
-stock, costs. Split 2017-21 / 2022-26 as in scripts/trend_study.py.
+stock, costs. Split build 2011-20 / test 2021-26 (niftyta.backtest.periods).
 
 Usage: .venv/bin/python scripts/gfs60_no_green.py [--bucket]
 """
@@ -75,14 +75,14 @@ def main() -> None:
         table.append({"turn": e, "reward": rw, "exit": x,
                       **{k: sall.get(k) for k in ("trades", "win_rate", "avg_R", "total_R", "R_without_top_20",
                                                    "profit_factor", "stocks_positive")},
-                      "avg_R_2017_21": sa.get("avg_R"), "avg_R_2022_26": sb.get("avg_R")})
+                      "avg_R_build": sa.get("avg_R"), "avg_R_test": sb.get("avg_R")})
     table = pd.DataFrame(table).sort_values(["exit", "reward", "turn"])
     table.to_csv(OUT / "summary.csv", index=False)
     print(table.to_string(index=False))
     summary = ("GFS 60 turn candle: green vs close up vs any colour. Every stored stock, one position per stock, "
-               "costs. Split 2017-21 / 2022-26.\n\n" + md_table(table, index=False) + "\n")
+               "costs. Split build 2011-20 / test 2021-26.\n\n" + md_table(table, index=False) + "\n")
     (OUT / "README.md").write_text(summary)
-    best = table.sort_values("avg_R_2022_26", ascending=False).iloc[0]
+    best = table.sort_values("avg_R_test", ascending=False).iloc[0]
     save_run("gfs60_no_green", {f: OUT / f for f in ("summary.csv", "trades.csv")},
              [ROOT / "docs" / "strategies" / "gfs_playbook.md"],
              {"parameters": {**base, "turns": list(TURNS), "reward": REWARD, "exits": list(EXITS)}},

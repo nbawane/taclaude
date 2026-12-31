@@ -47,11 +47,11 @@ Initial stop (--stops): candle = the signal candle's low; swing5 = lowest low of
   swing10 = lowest low of the 10 candles up to the signal
 Universe (--universe): bucket (default) = the clean 10-year stocks in data/reference/backtest_bucket.csv; all; liquid2017 = the 250 stocks with the highest traded value in 2017 (stocks
   that were already big then)
-Ranking (combos with >= --min-trades, default 50): consistency first: positive in 2017-21 AND 2022-26, then the share of positive entry years, the share of
+Ranking (combos with >= --min-trades, default 50): consistency first: positive in the build (2011-20) AND test (2021-26) periods, then the share of positive entry years, the share of
   positive stocks, profit factor. Also shown: R without the 20 best trades and the worst year.
 Log: every saved run is also summarised in docs/research/strategy_lab.md by hand (round, idea, result).
 
-Results are split by entry date: 2017-2021 (in-sample) and 2022-2026 (out-of-sample), so a rule must hold up in
+Results are split by entry date: build 2011-2020 (tune here) and test 2021-2026 (run once, rules frozen), so a rule must hold up in
 both. Caveat: the stock list is today's Nifty 500, which flatters trend-following (stocks that rose a lot got in).
 
 Usage: .venv/bin/python scripts/trend_study.py [--entries gfs40,gfs60_mkt] [--exits rsi_40,sma20_close]
@@ -85,7 +85,7 @@ EXITS = ("malkan", "trail3_1R", "low20", "rsi_55", "rsi_40", "weekly_60", "ema50
          "rsi_after70", "be2R_rsi40", "chandelier3", "low10", "sma150_close", "rsi40_or_chand", "rsi40_or_sma150",
          "sma50_close", "weekly_50", "target", "oneil20", "oneil25", "darvas", "turtle10", "turtle20", "w30")
 STOPS = ("candle", "swing5", "atr2", "pct5", "pct8", "atr3", "swing10")
-SPLIT = pd.Timestamp("2022-01-01")
+from niftyta.backtest.periods import TEST_START as SPLIT  # noqa: E402  build 2011-20 / test 2021-26
 VALID = 2
 
 
@@ -461,19 +461,19 @@ def main() -> None:
                                                                           "profit_factor", "stocks_positive",
                                                                           "avg_days", "years_positive",
                                                                           "worst_year_R")},
-                      "avg_R_2017_21": sa.get("avg_R"), "avg_R_2022_26": sb.get("avg_R"),
-                      "trades_2022_26": sb.get("trades")})
+                      "avg_R_build": sa.get("avg_R"), "avg_R_test": sb.get("avg_R"),
+                      "trades_test": sb.get("trades")})
     table = pd.DataFrame(table).sort_values(["entry", "exit"])
     years = t.assign(year=t.entry_date.dt.year).groupby(["entry", "exit", "stop", "year"]).R.sum().unstack().round(0)
     table.to_csv(OUT / "summary.csv", index=False)
     years.to_csv(OUT / "by_year.csv")
     # consistency first: both halves positive, then share of positive years, positive stocks, profit factor
-    table["both_halves"] = (table.avg_R_2017_21 > 0) & (table.avg_R_2022_26 > 0)
+    table["both_halves"] = (table.avg_R_build > 0) & (table.avg_R_test > 0)
     table["enough"] = table.trades >= opt.min_trades
     table = table.sort_values(["enough", "both_halves", "years_positive", "stocks_positive", "profit_factor"],
                               ascending=False)
     cols = ["entry", "exit", "stop", "trades", "win_rate", "avg_R", "R_without_top_20", "profit_factor",
-            "stocks_positive", "years_positive", "worst_year_R", "avg_days", "avg_R_2017_21", "avg_R_2022_26"]
+            "stocks_positive", "years_positive", "worst_year_R", "avg_days", "avg_R_build", "avg_R_test"]
     shown = table.head(opt.top) if opt.top else table
     print(shown[cols].to_string(index=False))
     if opt.top:
@@ -487,7 +487,7 @@ def main() -> None:
         return
     best = table.iloc[0]
     summary = ("GFS entries x exits on every stored stock, one position per stock, costs, R from the first stop. "
-               "In-sample 2017-2021, out-of-sample 2022-2026. Survivorship caveat: today's Nifty 500 list.\n\n"
+               "Build 2011-2020, test 2021-2026 (rules frozen). Survivorship caveat: today's Nifty 500 list.\n\n"
                + md_table(table, index=False) + "\n\nTotal R by entry year:\n\n" + md_table(years.reset_index(),
                                                                                          index=False) + "\n")
     (OUT / "README.md").write_text(summary)

@@ -79,15 +79,15 @@ def main() -> None:
                                                                           "total_R", "R_without_top_20",
                                                                           "profit_factor", "stocks_positive",
                                                                           "avg_days")},
-                      "avg_R_2017_21": sa.get("avg_R"), "avg_R_2022_26": sb.get("avg_R"),
+                      "avg_R_build": sa.get("avg_R"), "avg_R_test": sb.get("avg_R"),
                       "losing_years": int((yrs < 0).sum())})
     table = pd.DataFrame(table).sort_values(["exit", "entry"])
     table.to_csv(OUT / "summary.csv", index=False)
     print(table.to_string(index=False))
     summary = ("GFS 60 entry variants (support at 60 vs staying above 60), every stored stock, one position per stock, "
-               "costs. Split 2017-21 / 2022-26.\n\n" + md_table(table, index=False) + "\n")
+               "costs. Split build 2011-20 / test 2021-26.\n\n" + md_table(table, index=False) + "\n")
     (OUT / "README.md").write_text(summary)
-    best = table.sort_values("avg_R_2022_26", ascending=False).iloc[0]
+    best = table.sort_values("avg_R_test", ascending=False).iloc[0]
     save_run("gfs60_variants", {f: OUT / f for f in ("summary.csv", "trades.csv")},
              [ROOT / "docs" / "strategies" / "gfs_playbook.md"],
              {"parameters": {**cfg, "dips": {k: list(v) for k, v in DIPS.items()}, "exits": list(EXITS)}},

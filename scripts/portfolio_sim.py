@@ -18,7 +18,7 @@ Sizing (--sizing):
   spend 1% of the account (fixed amount) vs risk 1% of the account (amount = risk / stop distance, max --cap).
 --grid runs a fixed table of sizing x rank choices for each combo (risk 0.5/1/2%, equal 10%, brake, score).
 --stats prints, instead, per-trade consistency by % return per combo: trades, win %, average % a trade, median stop
-  distance, profit factor, share of stocks and years positive, worst year, average % a trade 2017-21 / 2022-26.
+  distance, profit factor, share of stocks and years positive, worst year, average % a trade build 2011-20 / test 2021-26.
 --min-history X skips signals whose history score is below X (stocks with no history are kept).
 
 Usage: .venv/bin/python scripts/portfolio_sim.py [--trades reports/trend_study/trades.csv]
@@ -117,14 +117,14 @@ def main() -> None:
             e, x, s = combo.split(",")
             g = t[(t.entry == e) & (t.exit == x) & (t.stop == s)]
             r, yr = g["return"], g.groupby(g.entry_date.dt.year)["return"].sum()
-            h1, h2 = r[g.entry_date.dt.year.between(2017, 2021)], r[g.entry_date.dt.year >= 2022]
+            h1, h2 = r[g.entry_date.dt.year.between(2011, 2020)], r[g.entry_date.dt.year >= 2021]   # build / test
             rows.append({"combo": e if len({c.split(",")[1] for c in a.combo}) == 1 else combo, "trades": len(g),
                          "win_%": round((r > 0).mean() * 100), "avg_%": round(r.mean() * 100, 1),
                          "risk_%": round(g.risk_pct.median() * 100, 1),
                          "PF": round(r[r > 0].sum() / -r[r < 0].sum(), 2),
                          "stocks+_%": round((g.groupby("symbol")["return"].sum() > 0).mean() * 100),
                          "years+_%": round((yr > 0).mean() * 100), "worst_yr_%": round(yr.min() * 100),
-                         "17-21_%": round(h1.mean() * 100, 1), "22-26_%": round(h2.mean() * 100, 1)})
+                         "build_11-20_%": round(h1.mean() * 100, 1), "test_21-26_%": round(h2.mean() * 100, 1)})
         print(pd.DataFrame(rows).to_string(index=False))
         return
     if a.by_stock:

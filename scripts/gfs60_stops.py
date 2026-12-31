@@ -8,7 +8,7 @@ Both versions: no reward check (GFS 60's own rules) and the 1:3 reward check (Ma
 candle's own risk). Exits: daily RSI < 40 and 3-candle trail from +1R. R is per trade against its own first stop, so
 a wider stop means fewer shares at 1% risk; compare R and the % return together. Note: in this simulator the order is
 cancelled when the *stop* level breaks, so a wider stop also keeps the order alive longer.
-Every stored stock, one position per stock, costs. Split 2017-21 / 2022-26.
+Every stored stock, one position per stock, costs. Split build 2011-20 / test 2021-26.
 
 Usage: .venv/bin/python scripts/gfs60_stops.py [--bucket]
 """
@@ -79,14 +79,14 @@ def main() -> None:
                       **{k: sall.get(k) for k in ("trades", "win_rate", "avg_R", "total_R", "R_without_top_20",
                                                    "profit_factor", "stocks_positive")}, "avg_return": g["return"].mean(),
                       "stopped_out": float((g.R <= -0.9).mean()),
-                      "avg_R_2017_21": sa.get("avg_R"), "avg_R_2022_26": sb.get("avg_R")})
+                      "avg_R_build": sa.get("avg_R"), "avg_R_test": sb.get("avg_R")})
     table = pd.DataFrame(table).sort_values(["exit", "reward", "stop"])
     table.to_csv(OUT / "summary.csv", index=False)
     print(table.to_string(index=False))
     summary = ("GFS 60 first stop: candle low vs swing lows vs fixed % vs ATR. Every stored stock, one position per stock, "
-               "costs. Split 2017-21 / 2022-26.\n\n" + md_table(table, index=False) + "\n")
+               "costs. Split build 2011-20 / test 2021-26.\n\n" + md_table(table, index=False) + "\n")
     (OUT / "README.md").write_text(summary)
-    best = table.sort_values("avg_R_2022_26", ascending=False).iloc[0]
+    best = table.sort_values("avg_R_test", ascending=False).iloc[0]
     save_run("gfs60_stops", {f: OUT / f for f in ("summary.csv", "trades.csv")},
              [ROOT / "docs" / "strategies" / "gfs_playbook.md"],
              {"parameters": {**base, "stops": list(STOPS), "reward": REWARD, "exits": list(EXITS)}},
