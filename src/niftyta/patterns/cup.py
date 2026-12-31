@@ -94,16 +94,22 @@ def stage(h, l, c, v, piv, t: int, max_depth: float, prior: float, handle_max: i
     return best
 
 
-def figure(sym: str, day: str, d: pd.DataFrame, zoom: bool = True):
+def figure(sym: str, day: str, d: pd.DataFrame, zoom: bool = True, hilip: bool = False):
     """(plotly figure, info dict) for one cup breakout: lips, cup low, handle, pivot, entry above the breakout candle, stop at
     its low, exit at the next open after a close below the 150-day SMA, and volume below. Opens zoomed on the cup
-    (left lip - 20 days to breakout + 40 days); zoom out (double-click) to see the whole trade."""
+    (left lip - 20 days to breakout + 40 days); zoom out (double-click) to see the whole trade.
+    hilip=True: our cup mix (cup_hilip in scripts/trend_study.py): pivot = the higher of the two lips, handle optional,
+    breakout = the first close above it (the day before closed at or below it)."""
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     o, h, l, c, v = (d[k].to_numpy(float) for k in ("open", "high", "low", "close", "volume"))
     t = int(d.index.searchsorted(pd.Timestamp(day)))
     s = stage(h, l, c, v, pivot_highs(h), t - 1, 0.35, 0.30)
-    if not (s and s["stage"] == "handle" and c[t] > s["pivot"]):
+    if hilip and s:
+        s = dict(s, pivot=max(h[s["left_lip"]], s["pivot"]))
+        if not c[t] > s["pivot"] >= c[t - 1]:
+            raise ValueError(f"{sym} {day}: not a first close above the higher lip")
+    elif not (s and s["stage"] == "handle" and c[t] > s["pivot"]):
         raise ValueError(f"{sym} {day}: not a cup breakout day")
     sma = d["close"].rolling(150).mean().to_numpy()
     k = t + 1 + int(np.argmax(h[t + 1:t + 3] > h[t])) if (h[t + 1:t + 3] > h[t]).any() else None
@@ -130,6 +136,7 @@ def figure(sym: str, day: str, d: pd.DataFrame, zoom: bool = True):
                        ay=-30, row=2, col=1)
     marks = [(s["left_lip"], h, "Left lip"), (s["cup_low"], l, "Cup low"), (s["right_lip"], h, "Right lip"),
              (t, h, "Breakout")]
+    marks = [m for m in marks if m[0] is not None]
     for i, arr, text in marks:
         fig.add_annotation(x=d.index[i], y=arr[i], text=f"{text}<br>{arr[i]:.0f}", showarrow=True, arrowhead=2,
                            ay=-40 if arr is h else 40, row=1, col=1)
@@ -143,10 +150,12 @@ def figure(sym: str, day: str, d: pd.DataFrame, zoom: bool = True):
     if x:
         fig.add_annotation(x=d.index[x], y=xp, text=f"Exit {xp:.1f}<br>{(xp / entry - 1) * 100:+.0f}%",
                            showarrow=True, arrowhead=2, ay=-50, font=dict(color="#ef5350"), row=1, col=1)
-    hv = v[s["right_lip"] + 1:t].mean() / vol50[s["right_lip"]]
-    fig.add_annotation(x=d.index[(s["right_lip"] + t) // 2], y=vol50[t - 1], text=f"handle {hv:.1f}x avg",
-                       showarrow=False, yshift=25, row=2, col=1)
-    fig.update_layout(title=f"{sym}: cup with handle, breakout {d.index[t]:%d %b %Y} (depth {s['depth']:.0%}, "
+    has_handle = s["right_lip"] is not None and s["handle_days"] > 0
+    hv = v[s["right_lip"] + 1:t].mean() / vol50[s["right_lip"]] if has_handle else np.nan
+    if has_handle:
+        fig.add_annotation(x=d.index[(s["right_lip"] + t) // 2], y=vol50[t - 1], text=f"handle {hv:.1f}x avg",
+                           showarrow=False, yshift=25, row=2, col=1)
+    fig.update_layout(title=f"{sym}: {'cup (higher lip)' if hilip else 'cup with handle'}, breakout {d.index[t]:%d %b %Y} (depth {s['depth']:.0%}, "
                             f"{s['width'] // 5} weeks)", xaxis_rangeslider_visible=False, height=800,
                       template="plotly_white", hovermode="x unified")
     f0, f1 = max(0, s["left_lip"] - 20), min(len(c) - 1, t + 40)     # open zoomed on the cup (zoom out for the trade)
@@ -158,7 +167,9 @@ def figure(sym: str, day: str, d: pd.DataFrame, zoom: bool = True):
     fig.update_yaxes(range=[0, np.nanmax(v[f0:f1 + 1]) * 1.15], row=2, col=1)
     info = {"symbol": sym, "left_lip": (d.index[s["left_lip"]].date(), round(h[s["left_lip"]], 2)),
             "cup_low": (d.index[s["cup_low"]].date(), round(l[s["cup_low"]], 2)), "depth": s["depth"],
-            "weeks": s["width"] // 5, "right_lip": (d.index[s["right_lip"]].date(), round(s["pivot"], 2)),
+            "weeks": s["width"] // 5, "pivot": round(s["pivot"], 2),
+            "right_lip": (d.index[s["right_lip"]].date(), round(h[s["right_lip"]], 2)) if s["right_lip"] is not None
+            else None,
             "handle_days": s["handle_days"], "handle_low": round(s["handle_low"], 2),
             "breakout": (d.index[t].date(), round(c[t], 2)), "breakout_vol_x": round(v[t] / vol50[t - 1], 2),
             "handle_vol_x": round(hv, 2), "entry": (d.index[k].date(), round(entry, 2)) if k else None,

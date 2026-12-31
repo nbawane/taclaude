@@ -1,5 +1,6 @@
 """Real-data example charts for the Education page (interactive Plotly): a GFS signal with its monthly, weekly and
-daily RSI, and RSI divergences. The cup chart lives in niftyta.patterns.cup.figure."""
+daily RSI, RSI divergences, and a Weinstein Stage 2 breakout on weekly candles (weinstein_figure, weinstein_trade).
+The cup chart lives in niftyta.patterns.cup.figure."""
 from __future__ import annotations
 
 import numpy as np
@@ -88,3 +89,81 @@ def divergence_figure(sym: str, d: pd.DataFrame, days: int = 500):
                       xaxis_rangeslider_visible=False, template="plotly_white", hovermode="x unified",
                       legend=dict(orientation="h", y=1.04))
     return fig, found
+
+
+def weinstein_trade(d: pd.DataFrame, sig: tuple, below: np.ndarray, valid: int = 2) -> dict:
+    """One Weinstein trade on daily bars, as scripts/trend_study.py runs it (no costs): buy-stop live `valid` days
+    (cancelled if the stop breaks first), stop = the first stop (not raised), exit at the next open after a weekly
+    close below the 30-week SMA."""
+    o, h, l = (d[k].to_numpy(float) for k in ("open", "high", "low"))
+    t, entry, stop, _ = sig
+    n, k, fill = len(d), t + 1, None
+    while k < n and k <= t + valid:
+        if o[k] >= entry:
+            fill = o[k]
+        elif l[k] <= stop:
+            break
+        elif h[k] >= entry:
+            fill = entry
+        if fill is not None:
+            break
+        k += 1
+    if fill is None:
+        return {"filled": False}
+    j, out, why = k, None, "still open"
+    while j < n:
+        if j > k and o[j] <= stop:
+            out, why = o[j], "stop (gap)"; break
+        if l[j] <= stop:
+            out, why = stop, "stop"; break
+        if below[j] and j + 1 < n:
+            j += 1
+            out, why = o[j], "weekly close below the 30-week SMA"; break
+        j += 1
+    j = min(j, n - 1)
+    last = out if out is not None else float(d.close.iat[-1])
+    return {"filled": True, "in_day": d.index[k], "in_px": fill, "out_day": d.index[j], "out_px": last, "why": why,
+            "ret_pct": (last / fill - 1) * 100, "risk_pct": (1 - stop / fill) * 100,
+            "R": (last - fill) / (fill - stop), "weeks": (d.index[j] - d.index[k]).days / 7}
+
+
+def weinstein_figure(sym: str, d: pd.DataFrame, sig: tuple, below: np.ndarray, before: int = 45, after: int = 12):
+    """Weekly chart of one Weinstein Stage 2 breakout: candles, 30-week SMA, the 26-week base high, volume with the
+    2x line, buy, first stop and the exit."""
+    w = d.resample("W-FRI").agg({"open": "first", "high": "max", "low": "min", "close": "last",
+                                 "volume": "sum"}).dropna()
+    sma30 = w.close.rolling(30).mean()
+    base_hi = w.high.shift(1).rolling(26).max()
+    vol2 = 2 * w.volume.shift(1).rolling(4).mean()
+    t, entry, stop, _ = sig
+    day = d.index[t]
+    wk = w.index[w.index >= day][0]
+    tr = weinstein_trade(d, sig, below)
+    end_day = tr["out_day"] if tr["filled"] else day
+    i0 = max(0, w.index.get_loc(wk) - before)
+    i1 = min(len(w), w.index.searchsorted(end_day) + after + 1)
+    v = w.iloc[i0:i1]
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.72, 0.28], vertical_spacing=0.03)
+    _candles(fig, v, f"{sym} weekly")
+    fig.add_trace(go.Scatter(x=v.index, y=sma30.iloc[i0:i1], name="30-week SMA", line=dict(color="#ff9800", width=2)),
+                  row=1, col=1)
+    b0 = w.index.get_loc(wk) - 26
+    fig.add_trace(go.Scatter(x=[w.index[max(b0, 0)], wk], y=[base_hi[wk]] * 2, name="Base high (26 weeks)",
+                             line=dict(color="#2962ff", dash="dash", width=1.5)), row=1, col=1)
+    fig.add_hline(y=stop, line_dash="dot", line_color=DOWN, annotation_text=f"first stop {stop:,.2f}", row=1, col=1)
+    fig.add_annotation(x=wk, y=w.high[wk], text=f"Breakout week<br>buy above {entry:,.2f}", showarrow=True,
+                       arrowhead=2, ay=-50, row=1, col=1)
+    if tr["filled"] and tr["why"] != "still open":
+        ow = w.index[w.index >= tr["out_day"]][0]
+        fig.add_annotation(x=ow, y=tr["out_px"], text=f"Exit {tr['out_px']:,.2f}<br>({tr['why']})", showarrow=True,
+                           arrowhead=2, ay=50, row=1, col=1)
+    colors = [UP if c >= o else DOWN for o, c in zip(v.open, v.close)]
+    fig.add_trace(go.Bar(x=v.index, y=v.volume, name="Weekly volume", marker_color=colors, opacity=0.6), row=2, col=1)
+    fig.add_trace(go.Scatter(x=v.index, y=vol2.iloc[i0:i1], name="2x the previous 4 weeks",
+                             line=dict(color="#787b86", dash="dot", width=1)), row=2, col=1)
+    fig.update_layout(title=f"{sym}: Weinstein Stage 2 breakout, week of {wk:%d %b %Y} (weekly candles)", height=720,
+                      xaxis_rangeslider_visible=False, template="plotly_white", hovermode="x unified",
+                      legend=dict(orientation="h", y=1.04))
+    info = {"week": wk, "buy": entry, "stop": stop, "base_high": base_hi[wk], "sma30": sma30[wk],
+            "sma30_prev": sma30.shift(1)[wk], "vol_x": w.volume[wk] / (vol2[wk] / 2), **tr}
+    return fig, info
